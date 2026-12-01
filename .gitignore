@@ -27,3 +27,4 @@ data/cache/
 wandb/
 outputs/
 *.log
+!claims/duffing_fig4/logs/*.log

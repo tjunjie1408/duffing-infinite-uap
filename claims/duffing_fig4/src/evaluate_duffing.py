@@ -5,6 +5,8 @@ import csv
 import hashlib
 import json
 import platform
+from concurrent.futures import ProcessPoolExecutor
+from functools import partial
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
@@ -87,7 +89,7 @@ def rk4(field, starts, times, step):
     return trajectory
 
 
-def adaptive(field, starts, times):
+def adaptive(field, starts, times, *, rtol=ADAPTIVE_RTOL, atol=ADAPTIVE_ATOL):
     from scipy.integrate import solve_ivp
 
     def rhs(_time, flat):
@@ -95,7 +97,7 @@ def adaptive(field, starts, times):
 
     solution = solve_ivp(
         rhs, (times[0], times[-1]), starts.ravel(), method="DOP853",
-        t_eval=times, rtol=ADAPTIVE_RTOL, atol=ADAPTIVE_ATOL,
+        t_eval=times, rtol=rtol, atol=atol,
     )
     if not solution.success or len(solution.t) != len(times):
         raise RuntimeError(f"DOP853 did not finish the sample grid: {solution.message}")
@@ -118,12 +120,12 @@ def exceedance(errors, epsilon):
     }
 
 
-def reference_separatrix():
+def reference_separatrix(*, offset=1e-6, sample_step=0.002, rtol=ADAPTIVE_RTOL, atol=ADAPTIVE_ATOL):
     from scipy.integrate import solve_ivp
 
     stable_eigenvalue = (-DAMPING - np.sqrt(DAMPING**2 + 4)) / 2
     direction = np.array([1.0, stable_eigenvalue])
-    start = 1e-6 * direction / np.linalg.norm(direction)
+    start = offset * direction / np.linalg.norm(direction)
 
     def outer_energy(_time, state):
         x, y = state
@@ -135,12 +137,12 @@ def reference_separatrix():
     solution = solve_ivp(
         lambda _time, state: -duffing_field(state), (0, HORIZON), start,
         method="DOP853", events=outer_energy, dense_output=True,
-        max_step=0.025, rtol=ADAPTIVE_RTOL, atol=ADAPTIVE_ATOL,
+        max_step=0.025, rtol=rtol, atol=atol,
     )
     if solution.status != 1:
         raise RuntimeError(f"Could not trace the reference separatrix: {solution.message}")
     trace_time = solution.t_events[0][0]
-    sample = np.linspace(0.0, trace_time, int(np.ceil(trace_time / 0.002)) + 1)
+    sample = np.linspace(0.0, trace_time, int(np.ceil(trace_time / sample_step)) + 1)
     branch = solution.sol(sample).T
     return np.vstack((-branch[::-1], [0.0, 0.0], branch))
 
@@ -184,6 +186,7 @@ def evaluate_batch(starts, learned_field, separatrix):
     for flow, index in (("reference", 0), ("learned", 1)):
         columns[f"{flow}_rk4_step_halving_gap"] = max_trajectory_error(flows["rk4"][index], flows["rk4_half"][index])
         columns[f"{flow}_rk4_half_to_dop853_gap"] = max_trajectory_error(flows["rk4_half"][index], flows["dop853"][index])
+        columns[f"{flow}_rk4_to_dop853_gap"] = max_trajectory_error(flows["rk4"][index], flows["dop853"][index])
     for column, values in columns.items():
         if not np.isfinite(values).all():
             raise FloatingPointError(f"Non-finite values in {column}.")
@@ -283,30 +286,56 @@ def export_run(destination, columns, separatrix, summary):
         payload.rename(destination)
 
 
-def main():
+def evaluate_cpu_batch(starts, separatrix):
+    # Load both BLAS libraries before limiting their threads in this process.
+    import scipy.integrate
     from threadpoolctl import threadpool_limits
 
+    learned = load_learned_field("cpu")
+    with threadpool_limits(limits=1, user_api="blas"):
+        return evaluate_batch(starts, learned, separatrix)
+
+
+def evaluate_grid(grid, separatrix, device, cpu_workers):
+    from threadpoolctl import threadpool_limits
+
+    chunks = [grid[start:start + BATCH_SIZE] for start in range(0, len(grid), BATCH_SIZE)]
+    if cpu_workers > 1:
+        with ProcessPoolExecutor(max_workers=cpu_workers) as pool:
+            evaluate = partial(evaluate_cpu_batch, separatrix=separatrix)
+            batches = []
+            for index, batch in enumerate(pool.map(evaluate, chunks), start=1):
+                print(f"Completed {index}/{len(chunks)} grid batches", flush=True)
+                batches.append(batch)
+    else:
+        learned = load_learned_field(device)
+        with threadpool_limits(limits=1, user_api="blas"):
+            batches = []
+            for start, chunk in enumerate(chunks):
+                first = start * BATCH_SIZE
+                print(f"Evaluating grid rows {first + 1}–{first + len(chunk)} of {len(grid)}", flush=True)
+                batches.append(evaluate_batch(chunk, learned, separatrix))
+    return {key: np.concatenate([batch[key] for batch in batches]) for key in batches[0]}
+
+
+def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--device", choices=("cpu", "cuda"), default="cpu")
     parser.add_argument("--output-dir", type=Path, help="New directory for one run's artifacts.")
+    parser.add_argument("--cpu-workers", type=int, default=1, help="Processes for independent grid batches.")
     args = parser.parse_args()
+    if args.cpu_workers < 1 or (args.device != "cpu" and args.cpu_workers != 1):
+        parser.error("Use one or more workers on CPU and exactly one on CUDA.")
     destination = args.output_dir or Path("outputs/replay") / uuid4().hex
     if destination.exists():
         parser.error(f"Output directory already exists: {destination}")
 
     started = perf_counter()
-    learned = load_learned_field(args.device)
     axis = np.linspace(*DOMAIN, GRID_SIZE)
     x, y = np.meshgrid(axis, axis)
     grid = np.column_stack((x.ravel(), y.ravel()))
     separatrix = reference_separatrix()
-    with threadpool_limits(limits=1, user_api="blas"):
-        batches = []
-        for start in range(0, len(grid), BATCH_SIZE):
-            stop = min(start + BATCH_SIZE, len(grid))
-            print(f"Evaluating grid rows {start + 1}–{stop} of {len(grid)}", flush=True)
-            batches.append(evaluate_batch(grid[start:stop], learned, separatrix))
-    columns = {key: np.concatenate([batch[key] for batch in batches]) for key in batches[0]}
+    columns = evaluate_grid(grid, separatrix, args.device, args.cpu_workers)
     summary = summarize(columns, perf_counter() - started, args.device)
     export_run(destination, columns, separatrix, summary)
     print(f"Wrote {destination / 'results.json'}", flush=True)

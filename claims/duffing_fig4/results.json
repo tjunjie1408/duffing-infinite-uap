@@ -1,0 +1,415 @@
+{
+  "claim_id": "2602.08640/duffing_fig4",
+  "verdict": "verified",
+  "deterministic": true,
+  "quantities": [
+    {
+      "key": "basin_switches",
+      "paper_value": 3,
+      "measured": [
+        3,
+        3
+      ],
+      "unit": "starts",
+      "direction": "match",
+      "tolerance": {
+        "abs": 0
+      }
+    },
+    {
+      "key": "strict_exceedance_0.05",
+      "paper_value": 0.014,
+      "measured": [
+        0.014074074074074074,
+        0.014074074074074074
+      ],
+      "unit": "fraction",
+      "direction": "match",
+      "tolerance": {
+        "abs": 0.0005
+      }
+    },
+    {
+      "key": "strict_exceedance_0.10",
+      "paper_value": 0.007,
+      "measured": [
+        0.006666666666666667,
+        0.006666666666666667
+      ],
+      "unit": "fraction",
+      "direction": "match",
+      "tolerance": {
+        "abs": 0.0005
+      }
+    },
+    {
+      "key": "strict_exceedance_0.20",
+      "paper_value": 0.004,
+      "measured": [
+        0.003950617283950617,
+        0.003950617283950617
+      ],
+      "unit": "fraction",
+      "direction": "match",
+      "tolerance": {
+        "abs": 0.0005
+      }
+    }
+  ],
+  "figure": {
+    "anchor": "Figure 4A–B",
+    "plot": "figures/duffing_phase_and_separatrix.png",
+    "data": "figures/separatrix_distance_bins.csv"
+  },
+  "run": {
+    "device": "cpu",
+    "platform": "Windows-10-10.0.26300-SP0",
+    "python": "3.10.16",
+    "numpy": "1.26.0",
+    "scipy": "1.15.3",
+    "torch": "2.1.2+cpu",
+    "checkpoint_sha256": "71f793b08c7eecee23f8702e6a2d58f86233e4c0154b2dcf6fda97a2a49fda40",
+    "grid_size": 90,
+    "starts": 8100,
+    "domain": [
+      -2.0,
+      2.0
+    ],
+    "horizon": 30.0,
+    "save_interval": 0.05,
+    "rk4_step": 0.01,
+    "rk4_half_step": 0.005,
+    "dop853_rtol": 1e-10,
+    "dop853_atol": 1e-12,
+    "batch_size": 512,
+    "cpu": "AMD Ryzen 7 250 w/ Radeon 780M Graphics",
+    "count": 2,
+    "replays": [
+      {
+        "id": "run2",
+        "log": "claims/duffing_fig4/logs/cpu-replay-run2.log",
+        "wall_seconds": 228.437,
+        "cpu_workers": 6,
+        "evaluator_sha256": "471a6769356f670ccfaca738a5cdf3cd35d8e4146683ed5540c08987336bf6d4",
+        "evaluation_seconds": 223.62006620000102,
+        "data_sha256": {
+          "per_start.csv": "5f30f311822ea261f50efe1fee260e3f91307dbe9ce413949b6336ff524fe62c",
+          "reference_separatrix.csv": "7c527c31d993d1b25d71c121a9ab28dff3188bec43ae8eeb72c4ee01e188b89a",
+          "exceedance.csv": "850e548eb4e414dbe29c9a8e81342f3c05094ef77c82467bf407b51bb7688569"
+        }
+      },
+      {
+        "id": "run3",
+        "log": "claims/duffing_fig4/logs/cpu-replay-run3.log",
+        "wall_seconds": 236.197,
+        "cpu_workers": 6,
+        "evaluator_sha256": "471a6769356f670ccfaca738a5cdf3cd35d8e4146683ed5540c08987336bf6d4",
+        "evaluation_seconds": 229.64979850000236,
+        "data_sha256": {
+          "per_start.csv": "5f30f311822ea261f50efe1fee260e3f91307dbe9ce413949b6336ff524fe62c",
+          "reference_separatrix.csv": "7c527c31d993d1b25d71c121a9ab28dff3188bec43ae8eeb72c4ee01e188b89a",
+          "exceedance.csv": "850e548eb4e414dbe29c9a8e81342f3c05094ef77c82467bf407b51bb7688569"
+        }
+      }
+    ],
+    "repeatability_basis": "All exported scientific CSV bytes and JSON observations, excluding timing.",
+    "tolerance_basis": "Exact switch count and half the last reported decimal place for fractions."
+  },
+  "methods": {
+    "rk4": {
+      "basin_switches": 3,
+      "basin_agreement_fraction": 0.9996296296296296,
+      "median_max_sampled_error": 0.0036863765679359785,
+      "max_sampled_error": 2.2846494851644006,
+      "exceedance": {
+        "0.05": {
+          "strict_count": 114,
+          "inclusive_count": 114,
+          "equal_count": 0,
+          "strict_fraction": 0.014074074074074074,
+          "inclusive_fraction": 0.014074074074074074
+        },
+        "0.1": {
+          "strict_count": 54,
+          "inclusive_count": 54,
+          "equal_count": 0,
+          "strict_fraction": 0.006666666666666667,
+          "inclusive_fraction": 0.006666666666666667
+        },
+        "0.2": {
+          "strict_count": 32,
+          "inclusive_count": 32,
+          "equal_count": 0,
+          "strict_fraction": 0.003950617283950617,
+          "inclusive_fraction": 0.003950617283950617
+        }
+      }
+    },
+    "rk4_half": {
+      "basin_switches": 3,
+      "basin_agreement_fraction": 0.9996296296296296,
+      "median_max_sampled_error": 0.003686376562019891,
+      "max_sampled_error": 2.2846526390777235,
+      "exceedance": {
+        "0.05": {
+          "strict_count": 114,
+          "inclusive_count": 114,
+          "equal_count": 0,
+          "strict_fraction": 0.014074074074074074,
+          "inclusive_fraction": 0.014074074074074074
+        },
+        "0.1": {
+          "strict_count": 54,
+          "inclusive_count": 54,
+          "equal_count": 0,
+          "strict_fraction": 0.006666666666666667,
+          "inclusive_fraction": 0.006666666666666667
+        },
+        "0.2": {
+          "strict_count": 32,
+          "inclusive_count": 32,
+          "equal_count": 0,
+          "strict_fraction": 0.003950617283950617,
+          "inclusive_fraction": 0.003950617283950617
+        }
+      }
+    },
+    "dop853": {
+      "basin_switches": 3,
+      "basin_agreement_fraction": 0.9996296296296296,
+      "median_max_sampled_error": 0.003686376561593173,
+      "max_sampled_error": 2.2846528189050943,
+      "exceedance": {
+        "0.05": {
+          "strict_count": 114,
+          "inclusive_count": 114,
+          "equal_count": 0,
+          "strict_fraction": 0.014074074074074074,
+          "inclusive_fraction": 0.014074074074074074
+        },
+        "0.1": {
+          "strict_count": 54,
+          "inclusive_count": 54,
+          "equal_count": 0,
+          "strict_fraction": 0.006666666666666667,
+          "inclusive_fraction": 0.006666666666666667
+        },
+        "0.2": {
+          "strict_count": 32,
+          "inclusive_count": 32,
+          "equal_count": 0,
+          "strict_fraction": 0.003950617283950617,
+          "inclusive_fraction": 0.003950617283950617
+        }
+      }
+    }
+  },
+  "solver_sensitivity": {
+    "final_sign_changes": {
+      "reference": 0,
+      "learned": 0
+    },
+    "strict_membership_changes": {
+      "0.05": 0,
+      "0.1": 0,
+      "0.2": 0
+    },
+    "inclusive_membership_changes": {
+      "0.05": 0,
+      "0.1": 0,
+      "0.2": 0
+    },
+    "max_trajectory_gaps": {
+      "reference_rk4_step_halving_gap": 4.614496159849846e-06,
+      "reference_rk4_half_to_dop853_gap": 3.031819606252919e-07,
+      "reference_rk4_to_dop853_gap": 4.917678114139393e-06,
+      "learned_rk4_step_halving_gap": 0.00012848243514125107,
+      "learned_rk4_half_to_dop853_gap": 8.546650973452724e-06,
+      "learned_rk4_to_dop853_gap": 0.00013702908594858862
+    },
+    "pairwise": {
+      "rk4_vs_rk4_half": {
+        "final_sign_changes": {
+          "reference": 0,
+          "learned": 0
+        },
+        "basin_switch_status_changes": 0,
+        "max_trajectory_gaps": {
+          "reference": 4.614496159849846e-06,
+          "learned": 0.00012848243514125107
+        },
+        "max_abs_difference_in_sampled_error": 1.0736822304124871e-05,
+        "thresholds": {
+          "0.05": {
+            "strict_membership_changes": 0,
+            "inclusive_membership_changes": 0
+          },
+          "0.10": {
+            "strict_membership_changes": 0,
+            "inclusive_membership_changes": 0
+          },
+          "0.20": {
+            "strict_membership_changes": 0,
+            "inclusive_membership_changes": 0
+          }
+        }
+      },
+      "rk4_vs_dop853": {
+        "final_sign_changes": {
+          "reference": 0,
+          "learned": 0
+        },
+        "basin_switch_status_changes": 0,
+        "max_trajectory_gaps": {
+          "reference": 4.917678114139393e-06,
+          "learned": 0.00013702908594858862
+        },
+        "max_abs_difference_in_sampled_error": 1.1450448648364642e-05,
+        "thresholds": {
+          "0.05": {
+            "strict_membership_changes": 0,
+            "inclusive_membership_changes": 0
+          },
+          "0.10": {
+            "strict_membership_changes": 0,
+            "inclusive_membership_changes": 0
+          },
+          "0.20": {
+            "strict_membership_changes": 0,
+            "inclusive_membership_changes": 0
+          }
+        }
+      },
+      "rk4_half_vs_dop853": {
+        "final_sign_changes": {
+          "reference": 0,
+          "learned": 0
+        },
+        "basin_switch_status_changes": 0,
+        "max_trajectory_gaps": {
+          "reference": 3.031819606252919e-07,
+          "learned": 8.546650973452724e-06
+        },
+        "max_abs_difference_in_sampled_error": 7.136263442397706e-07,
+        "thresholds": {
+          "0.05": {
+            "strict_membership_changes": 0,
+            "inclusive_membership_changes": 0
+          },
+          "0.10": {
+            "strict_membership_changes": 0,
+            "inclusive_membership_changes": 0
+          },
+          "0.20": {
+            "strict_membership_changes": 0,
+            "inclusive_membership_changes": 0
+          }
+        }
+      }
+    },
+    "threshold_margins": {
+      "0.05": {
+        "minimum_primary_error_margin": 0.00013651849238580094,
+        "closest_start": [
+          -0.7415730337078652,
+          -1.6853932584269664
+        ],
+        "starts_within_observed_solver_gap_bound": 0
+      },
+      "0.10": {
+        "minimum_primary_error_margin": 8.469277760631e-05,
+        "closest_start": [
+          0.202247191011236,
+          -0.24719101123595522
+        ],
+        "starts_within_observed_solver_gap_bound": 0
+      },
+      "0.20": {
+        "minimum_primary_error_margin": 0.0023773450784093653,
+        "closest_start": [
+          0.3820224719101124,
+          -0.4719101123595506
+        ],
+        "starts_within_observed_solver_gap_bound": 0
+      }
+    }
+  },
+  "marginal_start_audit": {
+    "status": "not_required",
+    "flagged_grid_starts": 0,
+    "reason": "No per-flow final sign or threshold membership changed between the three solvers."
+  },
+  "separatrix_enrichment": {
+    "band_radius": 0.0449438202247191,
+    "within_band": 534,
+    "outside_band": 7566,
+    "baseline_grid_fraction_in_band": 0.06592592592592593,
+    "thresholds_strict": {
+      "0.05": {
+        "exceeding_within": 113,
+        "exceeding_outside": 1,
+        "within_rate": 0.21161048689138576,
+        "outside_rate": 0.00013217023526301876,
+        "all_grid_rate": 0.014074074074074074,
+        "fraction_of_exceedances_within": 0.9912280701754386,
+        "enrichment_vs_all_grid": 15.035481963335304,
+        "enrichment_vs_outside": 1601.0449438202247
+      },
+      "0.10": {
+        "exceeding_within": 54,
+        "exceeding_outside": 0,
+        "within_rate": 0.10112359550561797,
+        "outside_rate": 0.0,
+        "all_grid_rate": 0.006666666666666667,
+        "fraction_of_exceedances_within": 1.0,
+        "enrichment_vs_all_grid": 15.168539325842696,
+        "enrichment_vs_outside": null
+      },
+      "0.20": {
+        "exceeding_within": 32,
+        "exceeding_outside": 0,
+        "within_rate": 0.0599250936329588,
+        "outside_rate": 0.0,
+        "all_grid_rate": 0.003950617283950617,
+        "fraction_of_exceedances_within": 1.0,
+        "enrichment_vs_all_grid": 15.168539325842696,
+        "enrichment_vs_outside": null
+      }
+    },
+    "basin_switches": [
+      {
+        "start": [
+          -1.6853932584269664,
+          0.202247191011236
+        ],
+        "distance": 9.881217901121292e-05,
+        "max_sampled_error": 2.2846494851644006
+      },
+      {
+        "start": [
+          -1.4606741573033708,
+          0.9662921348314608
+        ],
+        "distance": 0.0010150889426279836,
+        "max_sampled_error": 2.1868934845193877
+      },
+      {
+        "start": [
+          -0.8764044943820224,
+          0.9662921348314608
+        ],
+        "distance": 0.0009686588328132905,
+        "max_sampled_error": 2.2237734192948793
+      }
+    ],
+    "trace_refinement": {
+      "offset": 1e-07,
+      "sample_step": 0.001,
+      "rtol": 1e-12,
+      "atol": 1e-14,
+      "starts_checked": 8100,
+      "max_abs_distance_change": 6.627061937547474e-06,
+      "band_membership_changes": 0
+    }
+  }
+}

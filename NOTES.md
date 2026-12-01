@@ -26,9 +26,42 @@ The references below are at commit `6659b050b8d03e1fdf25c3baa529bbf8566de296`. U
 2. **Establish convergence.** Integrate both fields again at RK4 step 0.005 and with SciPy DOP853 at `rtol=1e-10` and `atol=1e-12`, all on the same 601 output times. Report each flow's per-start maximum trajectory gap and label changes. DOP853 uses a shared adaptive step within each batch, so rerun numerically marginal starts individually with tighter tolerances and step 0.0025 RK4 before interpreting disagreements. Use convergence on those runs to set numerical tolerances before deciding checkpoint agreement. If labels or threshold counts remain unstable, report the affected starts and leave that part of the result inconclusive.
 3. **Audit threshold membership.** For ε = 0.05, 0.10, 0.20, report both $>$ and $\geq$ counts and their difference, which is the exact-equality count. Use the strict version for comparison with the source. Check membership changes across the three solver pairs and inspect per-start distance from the threshold against the observed solver gaps. A one-point difference is $1/8100$.
 4. **Locate the errors.** Trace the two reference stable-manifold branches backward from a $10^{-6}$ displacement with DOP853. The Duffing energy $E=y^2/2+x^4/4-x^2/2$ rises in backward time. Trace until $E$ reaches its maximum on $[-5,5]^2$, which covers every point that could be closer to any grid start than the origin. Use the shortest Euclidean distance to the traced line segments. Repeat with a smaller displacement and finer trace sampling for distance-sensitive points. Plot median and 90th-percentile error by distance, with counts and flipped starts. Compare the fraction of exceeding starts within one grid spacing of the boundary with the fraction of **all** starts in that region. Little or no enrichment would weigh against the claimed localization. Rebuild the phase-plane map and exceedance curve from the exported CSVs. To audit a learned overlay, solve for its own saddle and use the local stable eigenvector before comparing it with the source overlay.
-5. **Record evidence.** Keep logs, per-start data, environment and checkpoint provenance, and solver sensitivity with each replay. Use three real runs for submission unless repeatability supports the validator's deterministic route. Keep the optional C¹ seed sweep under `outputs/retrain/`. The submission verdict, runtime, tolerances and measured records are pending.
+5. **Record evidence.** Keep logs, per-start data, environment and checkpoint provenance, and solver sensitivity with each replay. Use three real runs for submission unless the exported evidence supports the validator's deterministic route. Keep the optional C¹ seed sweep under `outputs/retrain/`.
 
-## Portfolio hooks after replay
+### CPU measurements
 
-- **LinkedIn:** “A neural ODE can agree on almost every final state. Where do the largest trajectory errors occur?” Pair the phase-plane map with the distance-binned error plot. Report the sample counts and highlight any basin labels that change with the solver.
-- **Resume:** “Built a PyTorch replay for a learned Duffing system across 8,100 initial conditions. Cross-checked RK4 against adaptive integration and quantified error concentration around the basin separatrix.” Add measured figures after replay.
+All three solvers found **3 basin switches out of 8,100** (99.963% final x-sign agreement). The primary RK4 median maximum sampled error was 0.003686 and the largest was 2.284649. The switch target is exact. The fraction tolerance is ±0.0005, half the last reported decimal place.
+
+| ε | Strict `>` count | Inclusive `≥` count | Replay fraction | Paper fraction |
+| ---: | ---: | ---: | ---: | ---: |
+| 0.05 | 114 | 114 | 0.014074 | 0.014 |
+| 0.10 | 54 | 54 | 0.006667 | 0.007 |
+| 0.20 | 32 | 32 | 0.003951 | 0.004 |
+
+There were zero exact threshold ties, zero final-sign changes for either flow, and zero strict or inclusive threshold membership changes across solver pairs. Each start's error margin exceeded its observed solver-gap bound at all three thresholds. No individual tight-tolerance trajectory integrations were needed.
+
+| Solver pair | Max reference trajectory gap | Max learned trajectory gap |
+| --- | ---: | ---: |
+| RK4 0.01 vs RK4 0.005 | 4.61e-6 | 1.28e-4 |
+| RK4 0.01 vs DOP853 | 4.92e-6 | 1.37e-4 |
+| RK4 0.005 vs DOP853 | 3.03e-7 | 8.55e-6 |
+
+### Separatrix localization
+
+The band within one grid spacing (4/89 ≈ 0.04494) contains **534 of 8,100 starts (6.59%)**. All basin switches lie within 0.00102 of the reference separatrix. The tighter reference trace, with a `1e-7` launch offset, `0.001` sampling interval and DOP853 tolerances `1e-12`/`1e-14`, changed distances by at most `6.63e-6`. All 8,100 starts retained their band assignment.
+
+| Error threshold | Within band | Outside band | Share of exceedances within band | Within-band rate ÷ grid rate |
+| ---: | ---: | ---: | ---: | ---: |
+| > 0.05 | 113/534 (21.16%) | 1/7,566 (0.0132%) | 99.12% | 15.04× |
+| > 0.10 | 54/534 (10.11%) | 0/7,566 | 100% | 15.17× |
+| > 0.20 | 32/534 (5.99%) | 0/7,566 | 100% | 15.17× |
+
+The appendix describes a basin diameter of approximately 1.8. The replay's largest transient Euclidean trajectory gap was 2.285, while the three reported fractions and final basin agreement reproduced to their stated precision.
+
+### Repeatability and submission status
+
+Two six-process replays took 228.437 s and 236.197 s wall time and completed cleanly with exit code 0. A third repeat was **NOT RUN** under the time rule, as the two full replays already matched byte for byte across all exported scientific CSVs and matched in all JSON observations apart from timing.
+
+The local validator accepted layout, results schema, environment pinning, and static entrypoints. The non-consent manifest fields passed. The stock manifest and consent gates remain open until the owner selects a license and completes consent.
+
+See [submission results](claims/duffing_fig4/results.json) for the per-run provenance and unrounded measurements, and [distance bins](figures/separatrix_distance_bins.csv) for the sample sizes and quantiles. Modal retraining was **NOT RUN**.

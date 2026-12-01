@@ -8,17 +8,19 @@ env:
   kind: pip
   base_image: docker.io/library/python@sha256:f9fd9a142c9e3bc54d906053b756eb7e7e386ee1cf784d82c251cf640c502512
 compute:
-  hardware: CPU replay planned
-  gpu_hours: null  # TODO: fill after real run
+  hardware: AMD Ryzen 7 250 CPU, Windows
+  gpu_hours: 0
 claims:
   - id: "2602.08640/duffing_fig4"  # Anchored local ID; confirm against the registry.
     anchor: Figure 4A–B
     scale: full
     entrypoint: claims/duffing_fig4/run.sh
-    runtime_s: null  # TODO: fill after real run
-    verdict: inconclusive  # TODO: fill after real run
-    confidence: null  # TODO: fill after real run
-    justification: Figure 4A–B replay and numerical audit are pending.
+    runtime_s: 228.437
+    verdict: verified
+    confidence: 0.99
+    deterministic: true
+    justification: >-
+      Two full CPU replays produced identical scientific exports. All three solvers found 3/8100 basin switches and fractions 0.014074, 0.006667, and 0.003951, matching Appendix F.1 to its stated precision. Final signs and threshold membership agreed across solvers. Within one grid spacing of the reference separatrix were 113/114 starts exceeding 0.05 and all starts exceeding 0.10 or 0.20.
 provenance:
   harness: codex
   models:
