@@ -1,0 +1,32 @@
+schema: neurips26-repro/v1
+paper:
+  id: "2602.08640"
+  official_code:
+    url: https://github.com/Asagodi/uap-infinite-time-code
+    sha: 6659b050b8d03e1fdf25c3baa529bbf8566de296
+env:
+  kind: pip
+  base_image: docker.io/library/python@sha256:f9fd9a142c9e3bc54d906053b756eb7e7e386ee1cf784d82c251cf640c502512
+compute:
+  hardware: CPU replay planned
+  gpu_hours: null  # TODO: fill after real run
+claims:
+  - id: "2602.08640/duffing_fig4"  # Anchored local ID; confirm against the registry.
+    anchor: Figure 4A–B
+    scale: full
+    entrypoint: claims/duffing_fig4/run.sh
+    runtime_s: null  # TODO: fill after real run
+    verdict: inconclusive  # TODO: fill after real run
+    confidence: null  # TODO: fill after real run
+    justification: Figure 4A–B replay and numerical audit are pending.
+provenance:
+  harness: codex
+  models:
+    - gpt-6.2-sol
+  human_involvement: steering
+  consulted_other_repros: false
+  # trace: TODO after reviewing and publishing the sanitized trace
+consent:
+  # license: TODO for the workspace owner
+  pii_scrubbed: false
+  terms_accepted: false
