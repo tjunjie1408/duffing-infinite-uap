@@ -103,3 +103,133 @@ def train(seeds: str = "0"):
     if any(seed < 0 or seed >= 2**32 for seed in selected):
         raise ValueError("Seeds must be integers from 0 to 4294967295.")
     print(retrain_c1.remote(selected))
+
+
+retrain_mount = "/vol"
+retrain_image = image.add_local_file(local_root / "duffing_retrain.py", str(root / "duffing_retrain.py"))
+worker_cpu = 4
+worker_memory = 8192
+controller_cpu = 0.125
+controller_memory = 256
+cpu_rate = 0.0000131
+memory_rate = 0.00000222
+scaledown_seconds = 5
+
+
+@app.function(
+    image=retrain_image, volumes={retrain_mount: volume},
+    timeout=7200, cpu=worker_cpu, memory=worker_memory, max_containers=4,
+    block_network=True, retries=modal.Retries(max_retries=1), scaledown_window=scaledown_seconds,
+)
+def run_retrain_unit(run_id: str, arm: str, seed: int):
+    import json
+
+    from duffing_retrain import fit_and_audit, write_json
+
+    volume.reload()
+    directory = Path(retrain_mount) / "retrain" / run_id / arm / f"seed-{seed}"
+    directory.mkdir(parents=True, exist_ok=True)
+    marker = directory / "metrics.json"
+    if marker.is_file() and (directory / "eval_90x90.csv").is_file():
+        return json.loads(marker.read_text(encoding="utf-8"))
+
+    def log(message):
+        print(f"{arm} seed {seed}: {message}", flush=True)
+        with (directory / "run.log").open("a", encoding="utf-8") as stream:
+            print(message, file=stream)
+
+    try:
+        log(f"Starting worker call {modal.current_function_call_id()}")
+        metrics = fit_and_audit(directory, arm, seed, volume.commit, log)
+        metrics["modal_call_id"] = modal.current_function_call_id()
+        log("Fit and audit complete")
+        volume.commit()
+        write_json(marker, metrics)
+        return metrics
+    finally:
+        volume.commit()
+
+
+@app.function(
+    image=retrain_image, volumes={retrain_mount: volume}, timeout=12 * 3600,
+    cpu=controller_cpu, memory=controller_memory, block_network=False,
+    scaledown_window=scaledown_seconds,
+)
+def orchestrate_retrain(run_id: str):
+    import csv
+    import json
+    import re
+    from time import perf_counter
+
+    from duffing_retrain import ARMS, SEEDS, write_json
+
+    if not re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9_-]{0,79}", run_id):
+        raise ValueError("Run ID must use ASCII letters, digits, underscores or hyphens.")
+
+    started = perf_counter()
+    volume.reload()
+    directory = Path(retrain_mount) / "retrain" / run_id
+    directory.mkdir(parents=True, exist_ok=True)
+    complete_path = directory / "retrain-complete.json"
+    gate_path = directory / "pilot-gate.json"
+    call_id = modal.current_function_call_id()
+    print(f"Duffing run {run_id}, controller call {call_id}", flush=True)
+    if complete_path.is_file():
+        return json.loads(complete_path.read_text(encoding="utf-8"))
+
+    try:
+        pilot = run_retrain_unit.remote(run_id, "c1", 0)
+        if gate_path.is_file():
+            gate = json.loads(gate_path.read_text(encoding="utf-8"))
+        else:
+            # Budget the full observed pilot RPC time per fit, including the extra bundled audit.
+            pilot_seconds = max(perf_counter() - started, pilot["training_seconds"] + pilot["evaluation_seconds"])
+            worker_rate = worker_cpu * cpu_rate + worker_memory / 1024 * memory_rate
+            controller_rate = controller_cpu * cpu_rate + controller_memory / 1024 * memory_rate
+            projected = 10 * (pilot_seconds + scaledown_seconds) * (worker_rate + controller_rate)
+            gate = {
+                "pilot_seconds": pilot_seconds, "projected_cost_usd": projected,
+                "passed": pilot_seconds < 3600 and projected <= 10,
+                "worker_usd_per_second": worker_rate, "controller_usd_per_second": controller_rate,
+                "pilot_call_id": pilot["modal_call_id"], "controller_call_id": call_id,
+            }
+            write_json(gate_path, gate)
+            volume.commit()
+        print(f"Pilot gate: {gate}", flush=True)
+        if not gate["passed"]:
+            raise RuntimeError(f"Pilot exceeded the 3600 s or $10 projection gate: {gate}")
+
+        units = [(run_id, arm, seed) for arm in ARMS for seed in SEEDS if (arm, seed) != ("c1", 0)]
+        metrics = [pilot, *run_retrain_unit.starmap(units, order_outputs=True)]
+        volume.reload()
+        write_json(directory / "retrain_summary.json", {
+            "run_id": run_id, "pilot_gate": gate, "units": metrics,
+            "bundled_reference": pilot["bundled_comparison"]["reference"],
+        })
+
+        def flatten(values, prefix=""):
+            for name, value in values.items():
+                key = f"{prefix}{name}"
+                if isinstance(value, dict):
+                    yield from flatten(value, f"{key}.")
+                else:
+                    yield key, value
+
+        rows = [dict(flatten({k: v for k, v in unit.items() if k != "bundled_comparison"})) for unit in metrics]
+        reference = {"arm": "bundled", **pilot["bundled_comparison"]["reference"]}
+        rows.append(dict(flatten(reference)))
+        with (directory / "retrain_summary.csv").open("w", newline="", encoding="utf-8") as stream:
+            writer = csv.DictWriter(stream, fieldnames=list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+        volume.commit()
+        completion = {
+            "run_id": run_id, "fits": len(metrics), "controller_call_id": call_id,
+            "wall_seconds": perf_counter() - started,
+            "worker_call_ids": [unit["modal_call_id"] for unit in metrics],
+        }
+        write_json(complete_path, completion)
+        print(f"Retraining audit complete: {completion}", flush=True)
+        return completion
+    finally:
+        volume.commit()

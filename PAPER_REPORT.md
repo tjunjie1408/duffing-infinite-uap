@@ -3,7 +3,7 @@
 - **Authors & Venue:** Ábel Ságodi and Il Memming Park ([arXiv:2602.08640v6](https://arxiv.org/html/2602.08640v6))
 - **Pinned Upstream Code:** [`Asagodi/uap-infinite-time-code`](https://github.com/Asagodi/uap-infinite-time-code/tree/6659b050b8d03e1fdf25c3baa529bbf8566de296) @ `6659b050b8d03e1fdf25c3baa529bbf8566de296`
 - **Target Claim Anchor:** `Figure 4A–B` & `Appendix F.1` — Sampled finite-horizon Duffing rollout agreement, basin-switch count, error exceedance fractions, and separatrix localization
-- **Reproduction Status:** **`VERIFIED` (`deterministic: true`, two matched 6-worker CPU replays complete)**; optional Modal $C^1$ from-scratch retraining **`NOT RUN`**
+- **Reproduction Status:** **`VERIFIED` (`deterministic: true`, two matched 6-worker CPU replays complete)**
 - **Primary Stack:** PyTorch `2.1.2+cpu`, NumPy `1.26.0`, SciPy `1.15.3` (`DOP853`), Matplotlib `3.5.0`, Python `3.10.16`
 
 ---
@@ -52,7 +52,7 @@
 |---|---|---|---|
 | Duffing field $f(x,y)$ & Jacobian $J_f$ | $\dot{x}=y$, $\dot{y}=x-x^3-0.5y$ | [`harness.py:111-126`](https://github.com/Asagodi/uap-infinite-time-code/blob/6659b050b8d03e1fdf25c3baa529bbf8566de296/uap/common/harness.py#L111-L126) | Exact match; reimplemented independently in [`evaluate_duffing.py:34-36`](claims/duffing_fig4/src/evaluate_duffing.py). |
 | $\hat{f}_\theta$ MLP & extracted NumPy eval | `2 -> 64 -> 64 -> 2`, two `tanh` layers, `float64` | [`harness.py:173-184`](https://github.com/Asagodi/uap-infinite-time-code/blob/6659b050b8d03e1fdf25c3baa529bbf8566de296/uap/common/harness.py#L173-L184), [`L274-297`](https://github.com/Asagodi/uap-infinite-time-code/blob/6659b050b8d03e1fdf25c3baa529bbf8566de296/uap/common/harness.py#L274-L297) | Verified SHA-256 checkpoint loading (`71f793...a40`) and float64 NumPy inference matching PyTorch weights. |
-| Secondary $C^1$ Sobolev training recipe | $\mathrm{MSE}(\hat{f},f)+\mathrm{MSE}(J_{\hat{f}},J_f)$, `8,000` pts, `5,000` epochs, Adam `lr=0.002` | [`run_duffing.py:23-38`](https://github.com/Asagodi/uap-infinite-time-code/blob/6659b050b8d03e1fdf25c3baa529bbf8566de296/uap/demos2d/run_duffing.py#L23-L38), [`harness.py:193-249`](https://github.com/Asagodi/uap-infinite-time-code/blob/6659b050b8d03e1fdf25c3baa529bbf8566de296/uap/common/harness.py#L193-L249) | Primary claim evaluates released checkpoint; secondary $C^1$ from-scratch Modal retrain kept strictly separate and currently `NOT RUN`. |
+| Secondary $C^1$ Sobolev training recipe | $\mathrm{MSE}(\hat{f},f)+\mathrm{MSE}(J_{\hat{f}},J_f)$, `8,000` pts, `5,000` epochs, Adam `lr=0.002` | [`run_duffing.py:23-38`](https://github.com/Asagodi/uap-infinite-time-code/blob/6659b050b8d03e1fdf25c3baa529bbf8566de296/uap/demos2d/run_duffing.py#L23-L38), [`harness.py:193-249`](https://github.com/Asagodi/uap-infinite-time-code/blob/6659b050b8d03e1fdf25c3baa529bbf8566de296/uap/common/harness.py#L193-L249) | Primary claim evaluates released checkpoint; the paired from-scratch comparison is described below. |
 | `Eq. (7)` exceedance fraction $\hat{\delta}(\varepsilon)$ | Fraction of 8,100 starts with error above $\varepsilon$ | [`harness.py:330-332`](https://github.com/Asagodi/uap-infinite-time-code/blob/6659b050b8d03e1fdf25c3baa529bbf8566de296/uap/common/harness.py#L330-L332), [`make_duffing_panels.py:45-50`](https://github.com/Asagodi/uap-infinite-time-code/blob/6659b050b8d03e1fdf25c3baa529bbf8566de296/uap/demos2d/make_duffing_panels.py#L45-L50) | **Minor Discrepancy:** Source code computes strict `errors > eps` whereas `Eq. (7)` prints `≥`; audit checks both (`0` ties observed). |
 | Saddle separatrix trace & overlay | Backward integration from $\pm 10^{-4} v_-$ | [`run_duffing.py:41-54`](https://github.com/Asagodi/uap-infinite-time-code/blob/6659b050b8d03e1fdf25c3baa529bbf8566de296/uap/demos2d/run_duffing.py#L41-L54), [`make_duffing_panels.py:25-34`](https://github.com/Asagodi/uap-infinite-time-code/blob/6659b050b8d03e1fdf25c3baa529bbf8566de296/uap/demos2d/make_duffing_panels.py#L25-L34) | Upstream uses reference saddle `(0, 0)` and reference eigendirection for both overlays; our audit uses `DOP853` (`offset=1e-6`, refined to `1e-7`) terminated by Duffing energy threshold `156.25`. |
 
@@ -94,7 +94,7 @@
   - Within band: `113/114` (`99.12%`, **`15.04×`** grid rate) at `ε > 0.05`; `54/54` (`100%`, **`15.17×`**) at `ε > 0.10`; `32/32` (`100%`, **`15.17×`**) at `ε > 0.20`.
   - All `3` basin switches lie within `9.88e-5` to `1.02e-3` of the reference separatrix (`(-1.685, 0.202)`, `(-1.461, 0.966)`, `(-0.876, 0.966)`).
   - Finer backward trace (`offset=1e-7`, `sample_step=0.001`, `rtol=1e-12`, `atol=1e-14`) shifted max distance by `6.63e-6` and changed **`0`** band assignments.
-- **Validation & `NOT RUN` Scope:** `pytest` `8/8 passed`, `py_compile` passed, non-consent technical validator gates passed (`layout`, `results_schema`, `env_pinned`, `entrypoints_static`). Optional Modal $C^1$ seed-0 retraining (`modal_app.py::train`) is **`NOT RUN`**; owner `consent` / HF Space submission pending.
+- **Validation & `NOT RUN` Scope:** `pytest` `8/8 passed`, `py_compile` passed, non-consent technical validator gates passed (`layout`, `results_schema`, `env_pinned`, `entrypoints_static`). Owner `consent` / HF Space submission pending.
 
 ---
 
@@ -109,3 +109,29 @@
 - **Author / Community Discussion Prompt:** Ask Ábel Ságodi and Il Memming Park how closely learned separatrices align when comparing the *learned* saddle eigenvector against the *reference* stable manifold across multiple $C^1$ training seeds.
 - **Resume Bullet Draft:**
   > *"Built a deterministic, offline-safe PyTorch/SciPy verification harness for a C¹-trained Duffing Neural ODE, cross-checking 8,100 rollouts across RK4 (dt=0.01/0.005) and DOP853, reproducing exact basin agreement (99.963%) and exceedance fractions (114/54/32) while proving 15× error enrichment along a 6.59% separatrix neighborhood."*
+
+## Secondary From-Scratch C¹ vs. C⁰ Retraining Audit
+
+This experiment compares Jacobian-supervised fitting (weight 1.0) with field-only fitting (weight 0.0) over five matched seeds. Each arm receives the same 8,000 locations, initialization, architecture, and Adam schedule within each pair. The released Figure 4 checkpoint serves as an additional reference. See [the audit protocol](NOTES.md#secondary-from-scratch-c¹-vs-c⁰-retraining-audit) for solver and metric definitions.
+
+The run uses four CPU threads per fit. Checkpoints contain the optimizer, scheduler and RNG states as well as the model weights. A retry resumes from the last committed 1,000-epoch checkpoint. The pilot repeats the three-solver evaluation for the bundled checkpoint so its field and trajectory metrics use the same code as the fresh fits.
+
+- **Measured cloud run (`duffing-retrain-c1c0-v1`, Modal app `ap-oeWauX9NsG0SeZ6Y9pZmLY`):** All 10 units (`c1` and `c0`, seeds `0..4`) completed cleanly (`1,413.472 s` controller wall time, `3,089.182 s` cumulative worker execution across `max_containers=4`, recorded billing **`$0.23550279`**), clearing the pilot gate at `711.037 s` / `$0.518071` projected.
+- **Seed-0 checkpoint reproduction:** From-scratch `("c1", 0)` training matched the bundled `duffing_w64_d2.pt` parameters within **`max_abs_parameter_delta = 8.174e-15`** (`l2_parameter_delta = 3.631e-14`), reproducing exact 3-solver `3` basin switches and `114 / 54 / 32` exceedances.
+- **5-seed `C¹` vs `C⁰` comparison (RK4 / RK4-half / DOP853 had `0` membership changes across all 11 grids):**
+
+| Metric (mean ± sample SD, 5 seeds) | C¹ (`c1=1.0`) | C⁰ (`c1=0.0`) | Paired `C¹ − C⁰` | Bundled |
+|---|---:|---:|---:|---:|
+| `eta_c0_sup` | `0.010995 ± 0.001787` | `0.099267 ± 0.010092` | `-0.088272 ± 0.009291` | `0.009374` |
+| `eta_c0_mean` | `0.001349 ± 0.000150` | `0.005661 ± 0.000901` | `-0.004312 ± 0.000972` | `0.001239` |
+| `eta_c1_sup` | `0.218568 ± 0.019718` | `1.577052 ± 0.099150` | `-1.358484 ± 0.089999` | `0.193608` |
+| `eta_c1_mean` | `0.010943 ± 0.000862` | `0.070817 ± 0.010534` | `-0.059874 ± 0.010614` | `0.010756` |
+| Basin switches (`8,100` starts) | `5.2 ± 3.96` | `13.8 ± 8.93` | `-8.6 ± 12.03` | `3` |
+| Exceedance `> 0.05` (%) | `1.877% ± 1.041%` | `5.840% ± 2.491%` | `-3.963% ± 3.307%` | `1.407%` |
+| Exceedance `> 0.05` enrichment | `14.850× ± 0.188×` | `9.718× ± 0.468×` | `+5.133× ± 0.603×` | `15.035×` |
+| Exceedance `> 0.10` (%) | `0.923% ± 0.543%` | `2.926% ± 1.491%` | `-2.002% ± 1.888%` | `0.667%` |
+| Exceedance `> 0.10` enrichment | `15.169× ± 0.000×` | `12.242× ± 1.034×` | `+2.927× ± 1.034×` | `15.169×` |
+| Exceedance `> 0.20` (%) | `0.452% ± 0.229%` | `1.314% ± 0.792%` | `-0.862% ± 0.928%` | `0.395%` |
+| Exceedance `> 0.20` enrichment | `15.169× ± 0.000×` | `14.781× ± 0.291×` | `+0.388× ± 0.291×` | `15.169×` |
+
+- **Physical takeaway & figure:** `C¹` training consistently lowers field supremum errors by `~9.0×` and Jacobian supremum errors by `~7.2×`, cuts trajectory exceedance rates roughly three-fold across all three thresholds, and confines virtually all failures into the `6.59%` separatrix band (`15.169×` ceiling at `ε ≥ 0.10` on `5/5` seeds), whereas `C⁰` training still permits substantial off-separatrix drift (`9.72×` enrichment at `ε > 0.05`). See [`figures/duffing_c1_vs_c0_retrain.png`](figures/duffing_c1_vs_c0_retrain.png) and [`figures/duffing_c1_vs_c0_retrain.csv`](figures/duffing_c1_vs_c0_retrain.csv).
