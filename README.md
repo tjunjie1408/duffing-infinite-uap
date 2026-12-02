@@ -12,16 +12,16 @@ The released checkpoint reproduced the Figure 4A–B basin-switch count and the 
 
 One grid spacing from the reference separatrix covers 6.59% of starts and contains 99.12% of the starts exceeding 0.05. It contains all starts exceeding 0.10 or 0.20 and all three basin switches. See the [phase map](figures/duffing_phase_and_separatrix.png), [errors by distance](figures/duffing_error_vs_separatrix_distance.png), and [exceedance curve](figures/duffing_exceedance_curve.png).
 
-The two full CPU replays produced byte-identical scientific CSVs and identical JSON observations apart from timing. Their measured wall times were 228.437 s and 236.197 s across six CPU processes. See the [submission results](claims/duffing_fig4/results.json) and [replay logs](claims/duffing_fig4/logs/).
+The two full CPU replays produced byte-identical scientific CSVs across same-platform runs and identical JSON observations apart from timing (cross-OS replays match all counts and labels identically within <= 4e-12 rounding). Their measured wall times were 214.934 s and 213.521 s across six CPU processes. See the [submission results](claims/duffing_fig4/results.json) and [replay logs](claims/duffing_fig4/logs/).
 
 ## Local CPU replay
 
-From this directory, use Python 3.10.16 and a Bash environment with GNU coreutils. Dependency installation and the asset fetch need network access.
+From this directory, use Python 3.10.16 and a Bash environment with GNU coreutils. Dependency installation and the asset fetch need network access. (On Linux CPU-only hosts, you can add `--extra-index-url https://download.pytorch.org/whl/cpu` when installing `torch==2.1.2` to avoid downloading the CUDA wheel.)
 
 ```bash
 python -m pip install -r env/requirements.txt
 bash data/fetch.sh
-python -m pytest -q tests/test_duffing_metrics.py
+python -m pytest -q tests
 ```
 
 With the build complete, run the claim offline. On Windows, use Git Bash and put the project's virtual environment on `PATH`.
@@ -31,7 +31,7 @@ set -o pipefail
 export PATH="$PWD/.venv/Scripts:$PATH"  # Windows Git Bash
 export PYTHONIOENCODING=utf-8
 mkdir -p outputs
-bash claims/duffing_fig4/run.sh --device cpu --output-dir outputs/replay/local \
+bash claims/duffing_fig4/run.sh --device cpu --cpu-workers 6 --output-dir outputs/replay/local \
   2>&1 | tee outputs/duffing-local-replay.log
 python claims/duffing_fig4/src/plot_duffing.py outputs/replay/local
 ```

@@ -1,6 +1,6 @@
 run_id=run2
-source_head=1e083da3bb14bad9df90d091b4e2e1307a295aab
-471a6769356f670ccfaca738a5cdf3cd35d8e4146683ed5540c08987336bf6d4 *claims/duffing_fig4/src/evaluate_duffing.py
+source_head=2fffd2364b91dcc1aaee0e76199999a7ef9d0284
+d06352b6457d466f3b6c34e8d03a660f7c3b48e4f397030173977b6376a09c15 *claims/duffing_fig4/src/evaluate_duffing.py
 71f793b08c7eecee23f8702e6a2d58f86233e4c0154b2dcf6fda97a2a49fda40 *data/upstream/models/duffing_w64_d2.pt
 Python 3.10.16 (main, Mar 17 2025, 20:54:03) [MSC v.1943 64 bit (AMD64)]
 numpy==1.26.0
@@ -9,19 +9,7 @@ torch==2.1.2
 matplotlib==3.5.0
 threadpoolctl==3.6.0
 pytest==8.3.5
-$ bash claims/duffing_fig4/run.sh --device cpu --output-dir outputs/replay/run2 --cpu-workers 6
-D:\self-learning\portfolio\neurlips-repro-hackathon\01-duffing-infinite-uap\.venv\lib\site-packages\torch\_utils.py:831: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
-  return self.fget.__get__(instance, owner)()
-D:\self-learning\portfolio\neurlips-repro-hackathon\01-duffing-infinite-uap\.venv\lib\site-packages\torch\_utils.py:831: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
-  return self.fget.__get__(instance, owner)()
-D:\self-learning\portfolio\neurlips-repro-hackathon\01-duffing-infinite-uap\.venv\lib\site-packages\torch\_utils.py:831: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
-  return self.fget.__get__(instance, owner)()
-D:\self-learning\portfolio\neurlips-repro-hackathon\01-duffing-infinite-uap\.venv\lib\site-packages\torch\_utils.py:831: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
-  return self.fget.__get__(instance, owner)()
-D:\self-learning\portfolio\neurlips-repro-hackathon\01-duffing-infinite-uap\.venv\lib\site-packages\torch\_utils.py:831: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
-  return self.fget.__get__(instance, owner)()
-D:\self-learning\portfolio\neurlips-repro-hackathon\01-duffing-infinite-uap\.venv\lib\site-packages\torch\_utils.py:831: UserWarning: TypedStorage is deprecated. It will be removed in the future and UntypedStorage will be the only storage class. This should only matter to you if you are using storages directly.  To access UntypedStorage directly, use tensor.untyped_storage() instead of tensor.storage()
-  return self.fget.__get__(instance, owner)()
+$ bash claims/duffing_fig4/run.sh --device cpu --cpu-workers 6 --output-dir outputs/replay/clean-run1
 Completed 1/16 grid batches
 Completed 2/16 grid batches
 Completed 3/16 grid batches
@@ -38,5 +26,5 @@ Completed 13/16 grid batches
 Completed 14/16 grid batches
 Completed 15/16 grid batches
 Completed 16/16 grid batches
-Wrote outputs\replay\run2\results.json
-replay_wall_seconds=228.437
+Wrote outputs\replay\clean-run1\results.json
+replay_wall_seconds=214.934

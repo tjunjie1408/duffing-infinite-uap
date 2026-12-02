@@ -5,6 +5,7 @@ import csv
 import hashlib
 import json
 import platform
+import warnings
 from concurrent.futures import ProcessPoolExecutor
 from functools import partial
 from pathlib import Path
@@ -29,6 +30,9 @@ ADAPTIVE_RTOL = 1e-10
 ADAPTIVE_ATOL = 1e-12
 BATCH_SIZE = 512
 PAPER_EXCEEDANCE = {0.05: 0.014, 0.10: 0.007, 0.20: 0.004}
+PAPER_BASIN_SWITCHES = 3
+BASIN_SWITCH_TOL = 0
+EXCEEDANCE_TOL = 0.0005  # half the last reported decimal place
 
 
 def duffing_field(states):
@@ -48,7 +52,13 @@ def load_learned_field(device):
         torch.nn.Linear(64, 64), torch.nn.Tanh(),
         torch.nn.Linear(64, 2),
     ).double()
-    checkpoint = torch.load(CHECKPOINT, map_location="cpu", weights_only=True)
+    with warnings.catch_warnings():
+        warnings.filterwarnings(
+            "ignore",
+            message=r"TypedStorage is deprecated.*",
+            category=UserWarning,
+        )
+        checkpoint = torch.load(CHECKPOINT, map_location="cpu", weights_only=True)
     layers.load_state_dict({key.removeprefix("net."): value for key, value in checkpoint.items()})
     layers.eval()
 
@@ -221,20 +231,66 @@ def summarize(columns, evaluation_seconds, device):
         strict_changes[epsilon] = int(np.count_nonzero((low <= epsilon) & (high > epsilon)))
         inclusive_changes[epsilon] = int(np.count_nonzero((low < epsilon) & (high >= epsilon)))
 
-    def quantity(key, paper_value, value, unit):
+    def quantity(key, paper_value, value, unit, tol_abs):
         return {
             "key": key, "paper_value": paper_value, "measured": [value],
-            "unit": unit, "direction": "match", "tolerance": None,
+            "unit": unit, "direction": "match", "tolerance": {"abs": tol_abs},
         }
 
     primary = audits["rk4"]
+    converged = (
+        sign_changes["reference"] == 0
+        and sign_changes["learned"] == 0
+        and all(v == 0 for v in strict_changes.values())
+        and all(v == 0 for v in inclusive_changes.values())
+    )
+    matches_targets = (
+        abs(primary["basin_switches"] - PAPER_BASIN_SWITCHES) <= BASIN_SWITCH_TOL
+        and all(
+            abs(primary["exceedance"][epsilon]["strict_fraction"] - target) <= EXCEEDANCE_TOL
+            for epsilon, target in PAPER_EXCEEDANCE.items()
+        )
+    )
+    verdict = ("verified" if matches_targets else "refuted") if converged else "inconclusive"
+
+    band_radius = (DOMAIN[1] - DOMAIN[0]) / (GRID_SIZE - 1)
+    distances = np.asarray(columns["reference_separatrix_distance"], dtype=np.float64)
+    in_band = distances <= band_radius
+    within_band = int(np.count_nonzero(in_band))
+    outside_band = starts - within_band
+    baseline_frac = within_band / starts if starts else 0.0
+    rk4_errors = errors[0]
+    thresholds_strict = {}
+    for epsilon in PAPER_EXCEEDANCE:
+        exceed_mask = rk4_errors > epsilon
+        exc_within = int(np.count_nonzero(exceed_mask & in_band))
+        exc_outside = int(np.count_nonzero(exceed_mask & ~in_band))
+        total_exc = exc_within + exc_outside
+        within_rate = (exc_within / within_band) if within_band else 0.0
+        outside_rate = (exc_outside / outside_band) if outside_band else 0.0
+        all_grid_rate = total_exc / starts if starts else 0.0
+        thresholds_strict[f"{epsilon:.2f}"] = {
+            "exceeding_within": exc_within,
+            "exceeding_outside": exc_outside,
+            "within_rate": within_rate,
+            "outside_rate": outside_rate,
+            "all_grid_rate": all_grid_rate,
+            "fraction_of_exceedances_within": (exc_within / total_exc) if total_exc else None,
+            "enrichment_vs_all_grid": (
+                (within_rate / all_grid_rate) if (within_band > 0 and all_grid_rate > 0.0) else None
+            ),
+            "enrichment_vs_outside": (
+                (within_rate / outside_rate) if (outside_band > 0 and outside_rate > 0.0) else None
+            ),
+        }
+
     return {
         "claim_id": "2602.08640/duffing_fig4",
-        "verdict": "inconclusive",
+        "verdict": verdict,
         "quantities": [
-            quantity("basin_switches", 3, primary["basin_switches"], "starts"),
+            quantity("basin_switches", PAPER_BASIN_SWITCHES, primary["basin_switches"], "starts", BASIN_SWITCH_TOL),
             *(quantity(f"strict_exceedance_{epsilon:.2f}", target,
-                       primary["exceedance"][epsilon]["strict_fraction"], "fraction")
+                       primary["exceedance"][epsilon]["strict_fraction"], "fraction", EXCEEDANCE_TOL)
               for epsilon, target in PAPER_EXCEEDANCE.items()),
         ],
         "run": {
@@ -245,6 +301,7 @@ def summarize(columns, evaluation_seconds, device):
             "domain": DOMAIN, "horizon": HORIZON, "save_interval": SAVE_INTERVAL,
             "rk4_step": RK4_STEP, "rk4_half_step": FINE_STEP,
             "dop853_rtol": ADAPTIVE_RTOL, "dop853_atol": ADAPTIVE_ATOL, "batch_size": BATCH_SIZE,
+            "tolerance_basis": "Exact switch count and half the last reported decimal place for fractions.",
         },
         "methods": audits,
         "solver_sensitivity": {
@@ -254,6 +311,13 @@ def summarize(columns, evaluation_seconds, device):
             "max_trajectory_gaps": {
                 name: float(values.max()) for name, values in columns.items() if name.endswith("_gap")
             },
+        },
+        "separatrix_enrichment": {
+            "band_radius": band_radius,
+            "within_band": within_band,
+            "outside_band": outside_band,
+            "baseline_grid_fraction_in_band": baseline_frac,
+            "thresholds_strict": thresholds_strict,
         },
     }
 

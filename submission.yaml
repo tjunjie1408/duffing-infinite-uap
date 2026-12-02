@@ -15,7 +15,7 @@ claims:
     anchor: Figure 4A–B
     scale: full
     entrypoint: claims/duffing_fig4/run.sh
-    runtime_s: 228.437
+    runtime_s: 214.934
     verdict: verified
     confidence: 0.99
     deterministic: true

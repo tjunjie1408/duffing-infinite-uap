@@ -13,6 +13,7 @@ from evaluate_duffing import (  # noqa: E402
     max_trajectory_error,
     reference_separatrix,
     rk4,
+    summarize,
 )
 
 
@@ -66,3 +67,72 @@ def test_reference_separatrix_is_symmetric_and_passes_through_the_saddle():
     assert np.isfinite(curve).all()
     np.testing.assert_array_equal(curve, -curve[::-1])
     np.testing.assert_array_equal(distances_to_polyline(np.zeros((1, 2)), curve), [0.0])
+
+
+def _synthetic_summary_columns(switches=3, dop_sign_mismatch=False, dop_threshold_mismatch=False):
+    n_starts = 8100
+    distances = np.full(n_starts, 0.5, dtype=np.float64)
+    distances[:534] = 0.01
+    errors = np.full(n_starts, 0.001, dtype=np.float64)
+    errors[:32] = 0.25
+    errors[32:54] = 0.12
+    errors[54:113] = 0.06
+    errors[534] = 0.06
+
+    ref_x = np.ones(n_starts, dtype=np.float64)
+    learned_x = np.ones(n_starts, dtype=np.float64)
+    learned_x[:switches] = -1.0
+    switch_flags = np.zeros(n_starts, dtype=bool)
+    switch_flags[:switches] = True
+
+    columns = {
+        "x0": np.zeros(n_starts, dtype=np.float64),
+        "y0": np.zeros(n_starts, dtype=np.float64),
+        "reference_separatrix_distance": distances,
+        "reference_rk4_step_halving_gap": np.full(n_starts, 1e-6, dtype=np.float64),
+        "reference_rk4_half_to_dop853_gap": np.full(n_starts, 1e-6, dtype=np.float64),
+        "reference_rk4_to_dop853_gap": np.full(n_starts, 1e-6, dtype=np.float64),
+        "learned_rk4_step_halving_gap": np.full(n_starts, 1e-5, dtype=np.float64),
+        "learned_rk4_half_to_dop853_gap": np.full(n_starts, 1e-6, dtype=np.float64),
+        "learned_rk4_to_dop853_gap": np.full(n_starts, 1e-5, dtype=np.float64),
+    }
+    for method in ("rk4", "rk4_half", "dop853"):
+        method_errors = errors.copy()
+        method_learned_x = learned_x.copy()
+        if method == "dop853" and dop_threshold_mismatch:
+            method_errors[200] = 0.08
+        if method == "dop853" and dop_sign_mismatch:
+            method_learned_x[10] = -1.0
+        columns[f"{method}_max_error"] = method_errors
+        columns[f"{method}_reference_final_x"] = ref_x.copy()
+        columns[f"{method}_learned_final_x"] = method_learned_x
+        columns[f"{method}_basin_switch"] = switch_flags.copy()
+    return columns
+
+
+def test_summarize_emits_verified_refuted_and_inconclusive_verdicts():
+    verified = summarize(_synthetic_summary_columns(switches=3), 1.25, "cpu")
+    assert verified["verdict"] == "verified"
+    assert verified["run"]["tolerance_basis"]
+    qty_by_key = {item["key"]: item for item in verified["quantities"]}
+    assert qty_by_key["basin_switches"]["tolerance"] == {"abs": 0}
+    assert qty_by_key["strict_exceedance_0.05"]["tolerance"] == {"abs": 0.0005}
+    assert qty_by_key["strict_exceedance_0.10"]["tolerance"] == {"abs": 0.0005}
+    assert qty_by_key["strict_exceedance_0.20"]["tolerance"] == {"abs": 0.0005}
+
+    sep = verified["separatrix_enrichment"]
+    assert sep["within_band"] == 534
+    assert sep["outside_band"] == 7566
+    assert sep["thresholds_strict"]["0.05"]["exceeding_within"] == 113
+    assert sep["thresholds_strict"]["0.05"]["exceeding_outside"] == 1
+    assert sep["thresholds_strict"]["0.10"]["exceeding_within"] == 54
+    assert sep["thresholds_strict"]["0.10"]["enrichment_vs_outside"] is None
+    assert sep["thresholds_strict"]["0.20"]["exceeding_within"] == 32
+
+    inconclusive_sign = summarize(_synthetic_summary_columns(dop_sign_mismatch=True), 1.0, "cpu")
+    assert inconclusive_sign["verdict"] == "inconclusive"
+    inconclusive_thresh = summarize(_synthetic_summary_columns(dop_threshold_mismatch=True), 1.0, "cpu")
+    assert inconclusive_thresh["verdict"] == "inconclusive"
+
+    refuted = summarize(_synthetic_summary_columns(switches=5), 1.0, "cpu")
+    assert refuted["verdict"] == "refuted"

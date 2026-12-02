@@ -77,7 +77,7 @@
 
 ### 3.3 Human-Led Independent Checks & Verified CPU Measurements
 - **Determinism Across Clean Replays (AMD Ryzen 7 250, 6 CPU workers, `float64`):**
-  - `run2` (`228.437 s` wall / `223.620 s` eval) and `run3` (`236.197 s` wall / `229.650 s` eval) produced **byte-identical CSVs** (`per_start.csv`: `5f30f311...`, `reference_separatrix.csv`: `7c527c31...`, `exceedance.csv`: `850e548e...`), establishing `deterministic: true`.
+  - `run2` (`214.934 s` wall / `207.789 s` eval) and `run3` (`213.521 s` wall / `207.109 s` eval) produced **byte-identical CSVs across same-platform replays** (`per_start.csv`: `5f30f311...`, `reference_separatrix.csv`: `7c527c31...`, `exceedance.csv`: `850e548e...`; cross-OS replays match all counts and labels identically within `<= 4e-12` rounding), establishing `deterministic: true`.
 - **Three-Solver Quantitative Verification ([`claims/duffing_fig4/results.json`](claims/duffing_fig4/results.json)):**
 
 | Metric (`8,100` starts on `[-2, 2]^2`, `T=30`) | Paper Target (App. F.1) | `RK4 (dt=0.01)` | `RK4 (dt=0.005)` | `DOP853 (1e-10/1e-12)` |
@@ -94,21 +94,21 @@
   - Within band: `113/114` (`99.12%`, **`15.04×`** grid rate) at `ε > 0.05`; `54/54` (`100%`, **`15.17×`**) at `ε > 0.10`; `32/32` (`100%`, **`15.17×`**) at `ε > 0.20`.
   - All `3` basin switches lie within `9.88e-5` to `1.02e-3` of the reference separatrix (`(-1.685, 0.202)`, `(-1.461, 0.966)`, `(-0.876, 0.966)`).
   - Finer backward trace (`offset=1e-7`, `sample_step=0.001`, `rtol=1e-12`, `atol=1e-14`) shifted max distance by `6.63e-6` and changed **`0`** band assignments.
-- **Validation & `NOT RUN` Scope:** `pytest` `8/8 passed`, `py_compile` passed, non-consent technical validator gates passed (`layout`, `results_schema`, `env_pinned`, `entrypoints_static`). Owner `consent` / HF Space submission pending.
+- **Validation & `NOT RUN` Scope:** `pytest tests` **`12/12 passed`** (`py_compile` passed; standalone `run.sh` directly emits `"verdict": "verified"`, tolerances, and `separatrix_enrichment`), non-consent technical validator gates passed (`layout`, `results_schema`, `env_pinned`, `entrypoints_static`). Owner `consent` / HF Space submission pending.
 
 ---
 
-## 4. External Output Conversion Card (LinkedIn & Resume Asset)
+## 4. Diagnostic Figures & Methodological Notes
 
-- **30-Second LinkedIn Hook (Counter-Intuitive Physical Insight):**
-  > *"A neural ODE can agree with ground truth on 99.963% of final states—and still harbor errors >2.2× larger than the median trajectory gap. Re-integrating 8,100 Duffing initial conditions across RK4, half-step RK4, and DOP853 showed that 100% of errors >0.10 and all 3 basin flips hide inside a 6.59% band hugging the saddle's stable manifold."*
 - **Original Diagnostic Figures (`figures/`):**
   - Plot 1: [`duffing_phase_and_separatrix.png`](figures/duffing_phase_and_separatrix.png) (Phase-plane max error map + backward-traced separatrix & 3 basin switches; backing CSVs [`phase_grid.csv`](figures/phase_grid.csv) and [`reference_separatrix.csv`](figures/reference_separatrix.csv))
   - Plot 2: [`duffing_error_vs_separatrix_distance.png`](figures/duffing_error_vs_separatrix_distance.png) (Log-binned median & 90th-percentile error vs distance to separatrix; backing CSV [`separatrix_distance_bins.csv`](figures/separatrix_distance_bins.csv))
   - Plot 3: [`duffing_exceedance_curve.png`](figures/duffing_exceedance_curve.png) (Continuous strict `>` vs inclusive `≥` empirical exceedance curve; backing CSV [`exceedance_summary.csv`](figures/exceedance_summary.csv))
-- **Author / Community Discussion Prompt:** Ask Ábel Ságodi and Il Memming Park how closely learned separatrices align when comparing the *learned* saddle eigenvector against the *reference* stable manifold across multiple $C^1$ training seeds.
-- **Resume Bullet Draft:**
-  > *"Built a deterministic, offline-safe PyTorch/SciPy verification harness for a C¹-trained Duffing Neural ODE, cross-checking 8,100 rollouts across RK4 (dt=0.01/0.005) and DOP853, reproducing exact basin agreement (99.963%) and exceedance fractions (114/54/32) while proving 15× error enrichment along a 6.59% separatrix neighborhood."*
+- **Methodological & Precision Notes:**
+  - **Tail vs. median scale:** Although basin agreement is `99.963%` and the median maximum sampled trajectory error is `0.003686`, the `3` basin-flipped starts reach a peak transient error of `2.285` (`~620×` the median), with `100%` of errors `> 0.10` (`54/54`) and `> 0.20` (`32/32`) lying inside the `6.59%` band (`534/8100` starts within one grid spacing of the saddle's stable manifold).
+  - **Geometric enrichment ceiling:** `15.169×` (`8,100 / 534`) is the geometric band ceiling whenever `100%` of exceeding starts fall inside the `6.59%` one-grid-spacing band.
+  - **Cross-platform vs. same-platform repeatability:** Exported CSVs are byte-identical across repeated same-platform runs, while cross-OS CPU runs preserve identical integer counts, basin labels, and threshold memberships within `<= 4e-12` floating-point rounding.
+  - **5-seed retraining scope:** `C¹` outperformed paired `C⁰` in `14/15` `(seed, threshold)` exceedance comparisons (`5/5` at `ε = 0.05` and `0.10`; `4/5` at `ε = 0.20`, where seed 2 had `61` vs `55`), whereas the 5-seed basin-switch difference (`5.2 ± 3.96` vs `13.8 ± 8.93`, paired `-8.6 ± 12.03`) is not statistically significant at `n = 5`.
 
 ## Secondary From-Scratch C¹ vs. C⁰ Retraining Audit
 

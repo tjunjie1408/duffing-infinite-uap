@@ -88,10 +88,10 @@
       {
         "id": "run2",
         "log": "claims/duffing_fig4/logs/cpu-replay-run2.log",
-        "wall_seconds": 228.437,
+        "wall_seconds": 214.934,
         "cpu_workers": 6,
-        "evaluator_sha256": "471a6769356f670ccfaca738a5cdf3cd35d8e4146683ed5540c08987336bf6d4",
-        "evaluation_seconds": 223.62006620000102,
+        "evaluator_sha256": "d06352b6457d466f3b6c34e8d03a660f7c3b48e4f397030173977b6376a09c15",
+        "evaluation_seconds": 207.78852639999968,
         "data_sha256": {
           "per_start.csv": "5f30f311822ea261f50efe1fee260e3f91307dbe9ce413949b6336ff524fe62c",
           "reference_separatrix.csv": "7c527c31d993d1b25d71c121a9ab28dff3188bec43ae8eeb72c4ee01e188b89a",
@@ -101,10 +101,10 @@
       {
         "id": "run3",
         "log": "claims/duffing_fig4/logs/cpu-replay-run3.log",
-        "wall_seconds": 236.197,
+        "wall_seconds": 213.521,
         "cpu_workers": 6,
-        "evaluator_sha256": "471a6769356f670ccfaca738a5cdf3cd35d8e4146683ed5540c08987336bf6d4",
-        "evaluation_seconds": 229.64979850000236,
+        "evaluator_sha256": "d06352b6457d466f3b6c34e8d03a660f7c3b48e4f397030173977b6376a09c15",
+        "evaluation_seconds": 207.10885639999833,
         "data_sha256": {
           "per_start.csv": "5f30f311822ea261f50efe1fee260e3f91307dbe9ce413949b6336ff524fe62c",
           "reference_separatrix.csv": "7c527c31d993d1b25d71c121a9ab28dff3188bec43ae8eeb72c4ee01e188b89a",
@@ -112,7 +112,7 @@
         }
       }
     ],
-    "repeatability_basis": "All exported scientific CSV bytes and JSON observations, excluding timing.",
+    "repeatability_basis": "All exported scientific CSV bytes and JSON observations across same-platform replays, excluding timing; cross-OS replays preserve identical counts and labels with <= 4e-12 floating-point rounding.",
     "tolerance_basis": "Exact switch count and half the last reported decimal place for fractions."
   },
   "methods": {
