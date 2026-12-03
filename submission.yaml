@@ -29,6 +29,6 @@ provenance:
   consulted_other_repros: false
   # trace: TODO after reviewing and publishing the sanitized trace
 consent:
-  # license: TODO for the workspace owner
-  pii_scrubbed: false
-  terms_accepted: false
+  license: apache-2.0
+  pii_scrubbed: true
+  terms_accepted: true

@@ -1,3 +1,15 @@
+---
+title: NeurIPS26 repro 2602.08640
+emoji: 🔬
+colorFrom: blue
+colorTo: indigo
+sdk: static
+license: apache-2.0
+tags:
+  - neurips2026-repro
+  - paper-2602.08640
+---
+
 # Duffing Neural ODE · Figure 4A–B
 
 Local CPU checkpoint replay
