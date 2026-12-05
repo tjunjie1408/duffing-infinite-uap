@@ -27,7 +27,7 @@ provenance:
     - gpt-6.2-sol
   human_involvement: steering
   consulted_other_repros: false
-  # trace: TODO after reviewing and publishing the sanitized trace
+  trace: https://huggingface.co/datasets/tjunjie1408/neurips26-repro-agent-traces
 consent:
   license: apache-2.0
   pii_scrubbed: true
