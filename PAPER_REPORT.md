@@ -10,7 +10,7 @@
 
 ## 0. IMRaD Structural Deconstruction Map
 
-*Why read non-linearly: IMRaD reflects paper exposition rather than numerical validation order. Recall that **R = Results (empirical evidence)**, not "Reason"—distinguishing infinite-horizon theoretical guarantees from finite-horizon numerical sampling is critical.*
+*Why read non-linearly: IMRaD reflects paper exposition rather than numerical validation order. Distinguishing infinite-horizon theoretical guarantees from finite-horizon numerical sampling is critical.*
 
 | IMRaD Section | Paper Scope & What the Authors Argue | What to Extract During Audit |
 |---|---|---|
@@ -72,8 +72,8 @@
 1. **Assumption Audit:** The empirical test measures **finite-horizon ($T = 30$) agreement** of a **single released $C^1$ checkpoint**, not asymptotic $T \to \infty$ invariance for arbitrary random seeds. Because Duffing is strongly damped ($\gamma = 0.5$), trajectories away from the separatrix relax exponentially toward $(\pm 1, 0)$ well before $T = 30$.
 2. **Baseline Fairness Audit:** Because Figure 4A–B audits one released checkpoint rather than comparing multiple trained baselines, numerical fairness depends on integrating both reference $f$ and learned $\hat{f}_\theta$ on identical time grids with matched tolerances (`RK4 dt=0.01`, `RK4 dt=0.005`, `DOP853 rtol=1e-10/atol=1e-12`). All three solvers agreed on **every single start's** final sign and threshold membership (`0` solver sensitivity changes).
 3. **Metric & Tradeoff Audit:** High global accuracy (**99.963%** basin agreement, median max error **`0.003686`**) masks extreme tail errors (**`2.187` to `2.285`** on the `3` flipped starts), and **`99.12%`–`100%`** of all threshold exceedances sit inside a `6.59%` geometric band around the separatrix (`15.04×`–`15.17×` enrichment vs uniform grid density).
-4. **Research Transfer Hook (`ApexPINN` / Follow-up SciML):**
-   > *Transfer hypothesis:* When validating `ApexPINN` on multistable or bifurcating PDE/ODE flows, global grid MSE or median rollout error hides dangerous local basin flips; pair Jacobian-regularized ($C^1$) training with **multi-solver sensitivity audits and distance-to-separatrix error binning** to detect whether remaining model error stays strictly confined to codimension-1 dynamical boundaries.
+4. **Generalizability Note (Multistable SciML Flows):**
+   > *Transfer note:* When validating neural ODE surrogates on multistable or bifurcating PDE/ODE flows, global grid MSE or median rollout error hides dangerous local basin flips; pair Jacobian-regularized ($C^1$) training with **multi-solver sensitivity audits and distance-to-separatrix error binning** to detect whether remaining model error stays strictly confined to codimension-1 dynamical boundaries.
 
 ### 3.3 Human-Led Independent Checks & Verified CPU Measurements
 - **Determinism Across Clean Replays (AMD Ryzen 7 250, 6 CPU workers, `float64`):**
@@ -94,7 +94,7 @@
   - Within band: `113/114` (`99.12%`, **`15.04×`** grid rate) at `ε > 0.05`; `54/54` (`100%`, **`15.17×`**) at `ε > 0.10`; `32/32` (`100%`, **`15.17×`**) at `ε > 0.20`.
   - All `3` basin switches lie within `9.88e-5` to `1.02e-3` of the reference separatrix (`(-1.685, 0.202)`, `(-1.461, 0.966)`, `(-0.876, 0.966)`).
   - Finer backward trace (`offset=1e-7`, `sample_step=0.001`, `rtol=1e-12`, `atol=1e-14`) shifted max distance by `6.63e-6` and changed **`0`** band assignments.
-- **Validation & `NOT RUN` Scope:** `pytest tests` **`12/12 passed`** (`py_compile` passed; standalone `run.sh` directly emits `"verdict": "verified"`, tolerances, and `separatrix_enrichment`), non-consent technical validator gates passed (`layout`, `results_schema`, `env_pinned`, `entrypoints_static`). Owner `consent` / HF Space submission pending.
+- **Validation & Scope:** `pytest tests` **`12/12 passed`** (`py_compile` passed; standalone `run.sh` directly emits `"verdict": "verified"`, tolerances, and `separatrix_enrichment`), and static validator gates passed. Consent, Apache-2.0 license, and agent trace link are recorded in [submission.yaml](submission.yaml).
 
 ---
 

@@ -11,7 +11,7 @@ compute:
   hardware: AMD Ryzen 7 250 CPU, Windows
   gpu_hours: 0
 claims:
-  - id: "2602.08640/duffing_fig4"  # Anchored local ID; confirm against the registry.
+  - id: "2602.08640/duffing_fig4"
     anchor: Figure 4A–B
     scale: full
     entrypoint: claims/duffing_fig4/run.sh

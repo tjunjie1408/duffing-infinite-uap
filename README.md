@@ -64,7 +64,7 @@ modal run modal_app.py::replay --device cuda
 
 The Modal volume stores replay artifacts under `replay/<run-id>` with logs under `logs/replay/`.
 
-See [NOTES.md](NOTES.md) for the audit protocol and the paper's reported targets. Keep fetched upstream files and scratch replay directories out of git. Submission consent is pending human signoff.
+See [NOTES.md](NOTES.md) for the audit protocol and the paper's reported targets. Keep fetched upstream files and scratch replay directories out of git. Consent, Apache-2.0 license, and agent trace are recorded in [submission.yaml](submission.yaml).
 
 ## Secondary From-Scratch C¹ vs. C⁰ Retraining Audit
 
