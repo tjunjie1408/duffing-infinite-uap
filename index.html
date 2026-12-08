@@ -377,6 +377,80 @@
   .readme-body li {
     margin: 3px 0;
   }
+  .article-head {
+    border-bottom: 1px solid var(--bd);
+    padding-bottom: 10px;
+    margin-bottom: 12px;
+  }
+  .article-title-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .doc-tabs {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 3px;
+    padding: 3px;
+    background: var(--rail);
+    border: 1px solid var(--bd);
+    border-radius: 999px;
+  }
+  .doc-tab {
+    appearance: none;
+    border: none;
+    background: transparent;
+    color: #3c4043;
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 600;
+    padding: 4px 11px;
+    border-radius: 999px;
+    cursor: pointer;
+    transition: background 150ms ease, color 150ms ease, box-shadow 150ms ease;
+  }
+  .doc-tab:hover {
+    background: #ffffff;
+    color: var(--fg);
+  }
+  .doc-tab.active {
+    background: var(--blue);
+    color: #ffffff;
+    box-shadow: 0 1px 3px rgba(26, 115, 232, 0.25);
+  }
+  .raw-doc-link {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    font-weight: 600;
+    color: var(--muted);
+    background: var(--surface);
+    border: 1px solid var(--bd);
+    border-radius: 999px;
+    padding: 3px 10px;
+    text-decoration: none;
+    white-space: nowrap;
+  }
+  .raw-doc-link:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+  }
+  .md-hr {
+    border: 0;
+    border-top: 1px solid var(--bd);
+    margin: 16px 0;
+  }
+  .md-quote {
+    margin: 8px 0 12px;
+    padding: 8px 12px;
+    background: #f8faff;
+    border-left: 3px solid var(--blue);
+    border-radius: 0 8px 8px 0;
+    color: #3c4043;
+  }
+  .md-quote p:last-child {
+    margin-bottom: 0;
+  }
   code {
     overflow-wrap: anywhere;
     background: var(--rail);
@@ -467,8 +541,8 @@
     <p class="hero-sub">Deterministic 8,100-start CPU replay (90 × 90 grid through t = 30), three solver consistency checks (RK4, RK4 half-step, DOP853), and a 5-seed C¹ vs C⁰ Modal retraining audit.</p>
     <nav class="nav-bar" aria-label="Evidence">
       <a class="btn-primary" href="https://huggingface.co/spaces/tjunjie1408/neurips26-explainer-2602.08640" target="_blank" rel="noopener">Interactive Explainer ↗</a>
-      <a class="nav-chip" href="PAPER_REPORT.md">Paper report</a>
-      <a class="nav-chip" href="NOTES.md">Audit notes</a>
+      <a class="nav-chip" href="PAPER_REPORT.md" data-doc="PAPER_REPORT.md">Paper report</a>
+      <a class="nav-chip" href="NOTES.md" data-doc="NOTES.md">Audit notes</a>
       <a class="nav-chip" href="submission.yaml">submission.yaml</a>
       <a class="nav-chip" href="claims/duffing_fig4/results.json">results.json</a>
       <a class="nav-chip" href="figures/separatrix_distance_bins.csv">Distance bins CSV</a>
@@ -556,26 +630,74 @@
     </div>
   </section>
 
-  <section class="card" aria-labelledby="logbook-heading">
-    <div class="section-head">
-      <h2 id="logbook-heading">Reproduction Logbook</h2>
-      <span class="pill pill-mono">README.md</span>
+  <section class="card" id="article-card" aria-labelledby="logbook-heading">
+    <div class="section-head article-head">
+      <div class="article-title-group">
+        <h2 id="logbook-heading">Articles &amp; Audit Notes</h2>
+        <div class="doc-tabs" role="tablist" aria-label="Reproduction documents">
+          <button class="doc-tab active" type="button" role="tab" aria-selected="true" data-doc-tab="README.md">Overview (README.md)</button>
+          <button class="doc-tab" type="button" role="tab" aria-selected="false" data-doc-tab="PAPER_REPORT.md">Paper Report (PAPER_REPORT.md)</button>
+          <button class="doc-tab" type="button" role="tab" aria-selected="false" data-doc-tab="NOTES.md">Audit Notes (NOTES.md)</button>
+        </div>
+      </div>
+      <a class="raw-doc-link" id="raw-doc-link" href="README.md" target="_blank" rel="noopener">Raw README.md ↗</a>
     </div>
-    <div id="readme" class="readme-body">Loading logbook…</div>
+    <div id="readme" class="readme-body">Loading article…</div>
   </section>
 </main>
 <script>
 const LIST_ITEM = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/;
 const FENCE = /^\s*(`{3,}|~{3,})\s*([\w+-]*)/;
 const HEADING = /^(#{1,6})\s+(.+?)(?:\s+#+)?\s*$/;
+const HR_LINE = /^\s*([-*_])(?:\s*\1){2,}\s*$/;
+const QUOTE_LINE = /^\s*>\s?(.*)$/;
+const TABLE_SEP = /^\s*\|?\s*:?-{2,}:?(?:\s*\|\s*:?-{2,}:?)+\s*\|?\s*$/;
 const INLINE = /`([^`]+)`|\*\*(.+?)\*\*|\[([^\]]+)\]\(([^()\s]+)\)|\*(?!\s)([^*]+?)\*|_(?!\s)([^_]+?)_(?!\w)/g;
+const DOC_FILES = new Set(["README.md", "PAPER_REPORT.md", "NOTES.md"]);
 
 function isRenderedHtml(text, contentType = "") {
   return /text\/html/i.test(contentType)
     || /^\s*<(?:!doctype|head\b|html\b|div\b[^>]*class=["'][^"']*container)/i.test(text);
 }
 function indentOf(line) { return line.match(/^\s*/)[0].replace(/\t/g, "    ").length; }
-function isBlockStart(line) { return FENCE.test(line) || HEADING.test(line) || LIST_ITEM.test(line); }
+function isTableStart(lines, i) {
+  return i + 1 < lines.length && lines[i].includes("|") && TABLE_SEP.test(lines[i + 1]);
+}
+function isBlockStart(line, lines, i) {
+  return FENCE.test(line) || HEADING.test(line) || HR_LINE.test(line) || QUOTE_LINE.test(line)
+    || LIST_ITEM.test(line) || (lines ? isTableStart(lines, i) : false);
+}
+
+function splitTableRow(line) {
+  let s = line.trim();
+  if (s.startsWith("|")) s = s.slice(1);
+  if (s.endsWith("|") && !s.endsWith("\\|")) s = s.slice(0, -1);
+  const cells = [];
+  let cur = "", inCode = false;
+  for (let k = 0; k < s.length; k++) {
+    const ch = s[k];
+    if (ch === "\\" && k + 1 < s.length && s[k + 1] === "|") { cur += "|"; k++; continue; }
+    if (ch === "`") { inCode = !inCode; cur += ch; continue; }
+    if (ch === "|" && !inCode) { cells.push(cur.trim()); cur = ""; continue; }
+    cur += ch;
+  }
+  cells.push(cur.trim());
+  return cells;
+}
+
+function parseAligns(sepLine) {
+  return splitTableRow(sepLine).map(c => {
+    const t = c.trim();
+    if (t.startsWith(":") && t.endsWith(":")) return "center";
+    if (t.endsWith(":")) return "right";
+    return "left";
+  });
+}
+
+function slugify(text) {
+  return text.toLowerCase().replace(/`([^`]*)`/g, "$1").replace(/[^a-z0-9\s-]/g, "")
+    .trim().replace(/\s+/g, "-");
+}
 
 function parseList(lines, start, indent) {
   const ordered = /\d/.test(lines[start].match(LIST_ITEM)[2]);
@@ -616,11 +738,29 @@ function parseMarkdown(source) {
       blocks.push({ type: "code", lang: fence[2], text: body.join("\n") });
       continue;
     }
+    if (HR_LINE.test(line)) { blocks.push({ type: "hr" }); i++; continue; }
     const heading = line.match(HEADING);
     if (heading) { blocks.push({ type: "heading", level: heading[1].length, text: heading[2] }); i++; continue; }
+    if (QUOTE_LINE.test(line)) {
+      const qLines = [];
+      while (i < lines.length && QUOTE_LINE.test(lines[i])) qLines.push(lines[i++].match(QUOTE_LINE)[1]);
+      blocks.push({ type: "blockquote", blocks: parseMarkdown(qLines.join("\n")) });
+      continue;
+    }
+    if (isTableStart(lines, i)) {
+      const headers = splitTableRow(lines[i]);
+      const aligns = parseAligns(lines[i + 1]);
+      i += 2;
+      const rows = [];
+      while (i < lines.length && lines[i].trim() && lines[i].includes("|") && !FENCE.test(lines[i]) && !HEADING.test(lines[i])) {
+        rows.push(splitTableRow(lines[i++]));
+      }
+      blocks.push({ type: "table", headers, aligns, rows });
+      continue;
+    }
     if (LIST_ITEM.test(line)) { const [list, next] = parseList(lines, i, indentOf(line)); blocks.push(list); i = next; continue; }
     const paragraph = [];
-    while (i < lines.length && lines[i].trim() && !(paragraph.length && isBlockStart(lines[i]))) paragraph.push(lines[i++].trim());
+    while (i < lines.length && lines[i].trim() && !(paragraph.length && isBlockStart(lines[i], lines, i))) paragraph.push(lines[i++].trim());
     blocks.push({ type: "paragraph", text: paragraph.join(" ") });
   }
   return blocks;
@@ -721,6 +861,9 @@ function appendSanitizedChildren(target, source) {
       appendSanitizedChildren(link, child); target.appendChild(link); continue;
     }
     const clean = document.createElement(tag.toLowerCase());
+    if (/^H[1-6]$/.test(tag) && child.hasAttribute("id")) clean.id = child.getAttribute("id");
+    if (tag === "BLOCKQUOTE") clean.className = "md-quote";
+    if (tag === "HR") clean.className = "md-hr";
     if (tag === "CODE") {
       const lang = [...child.classList].find(n => /^language-[\w+-]+$/.test(n));
       if (lang) clean.className = lang;
@@ -728,7 +871,15 @@ function appendSanitizedChildren(target, source) {
       const start = parseInt(child.getAttribute("start"), 10);
       if (Number.isFinite(start)) clean.start = start;
     }
-    appendSanitizedChildren(clean, child); target.appendChild(clean);
+    appendSanitizedChildren(clean, child);
+    if (tag === "TABLE") {
+      const wrap = document.createElement("div");
+      wrap.className = "table-scroll";
+      wrap.appendChild(clean);
+      target.appendChild(wrap);
+    } else {
+      target.appendChild(clean);
+    }
   }
 }
 function renderSafeHtml(parent, html) {
@@ -759,10 +910,37 @@ function renderList(parent, list) {
     for (const c of item.children) renderList(li, c);
   }
 }
+function renderTable(parent, tbl) {
+  const wrap = add(parent, "div", undefined, "table-scroll");
+  const table = add(wrap, "table");
+  const head = add(add(table, "thead"), "tr");
+  for (let j = 0; j < tbl.headers.length; j++) {
+    const th = add(head, "th"); th.scope = "col";
+    if (tbl.aligns[j] && tbl.aligns[j] !== "left") th.style.textAlign = tbl.aligns[j];
+    renderInline(th, parseInline(tbl.headers[j]));
+  }
+  const body = add(table, "tbody");
+  for (const row of tbl.rows) {
+    const tr = add(body, "tr");
+    for (let j = 0; j < tbl.headers.length; j++) {
+      const td = add(tr, "td");
+      if (tbl.aligns[j] && tbl.aligns[j] !== "left") td.style.textAlign = tbl.aligns[j];
+      renderInline(td, parseInline(row[j] ?? ""));
+    }
+  }
+}
 function renderMarkdown(parent, blocks) {
   for (const b of blocks) {
-    if (b.type === "heading") renderInline(add(parent, "h" + b.level), parseInline(b.text));
+    if (b.type === "heading") {
+      const h = add(parent, "h" + b.level);
+      const id = slugify(b.text);
+      if (id) h.id = id;
+      renderInline(h, parseInline(b.text));
+    }
     else if (b.type === "paragraph") renderInline(add(parent, "p"), parseInline(b.text));
+    else if (b.type === "hr") add(parent, "hr", undefined, "md-hr");
+    else if (b.type === "blockquote") renderMarkdown(add(parent, "blockquote", undefined, "md-quote"), b.blocks);
+    else if (b.type === "table") renderTable(parent, b);
     else if (b.type === "code") { const c = add(add(parent, "pre"), "code", b.text); if (b.lang) c.className = "language-" + b.lang; }
     else renderList(parent, b);
   }
@@ -808,16 +986,76 @@ function setupLightbox() {
 window.addEventListener("DOMContentLoaded", async () => {
   setupLightbox();
   const intro = document.getElementById("readme");
-  try {
-    const readme = await readDocument("README.md");
-    if (isRenderedHtml(readme.text, readme.contentType)) renderSafeHtml(intro, readme.text);
-    else { intro.replaceChildren(); renderMarkdown(intro, parseMarkdown(readme.text)); }
-  } catch {
-    intro.replaceChildren();
-    const note = add(intro, "p", "Read the reproduction overview in ");
-    add(note, "a", "README.md").setAttribute("href", "README.md");
-    note.appendChild(document.createTextNode("."));
+  const rawLink = document.getElementById("raw-doc-link");
+  const docCard = document.getElementById("article-card");
+  const docCache = new Map();
+
+  async function showDoc(docName, { anchor = "", scroll = false, pushHash = true } = {}) {
+    const target = DOC_FILES.has(docName) ? docName : "README.md";
+    for (const btn of document.querySelectorAll("[data-doc-tab]")) {
+      const on = btn.getAttribute("data-doc-tab") === target;
+      btn.classList.toggle("active", on);
+      btn.setAttribute("aria-selected", on ? "true" : "false");
+    }
+    if (rawLink) {
+      rawLink.setAttribute("href", target);
+      rawLink.textContent = `Raw ${target} ↗`;
+    }
+    try {
+      if (!docCache.has(target)) docCache.set(target, await readDocument(target));
+      const doc = docCache.get(target);
+      if (isRenderedHtml(doc.text, doc.contentType)) renderSafeHtml(intro, doc.text);
+      else { intro.replaceChildren(); renderMarkdown(intro, parseMarkdown(doc.text)); }
+    } catch {
+      intro.replaceChildren();
+      const note = add(intro, "p", "Read the article in ");
+      add(note, "a", target).setAttribute("href", target);
+      note.appendChild(document.createTextNode("."));
+    }
+    if (pushHash) {
+      const nextHash = anchor ? `#doc=${target}&sec=${anchor}` : `#doc=${target}`;
+      if (location.hash !== nextHash) history.replaceState(null, "", nextHash);
+    }
+    if (scroll) {
+      const secEl = anchor ? document.getElementById(anchor) : null;
+      (secEl || docCard)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   }
+
+  for (const btn of document.querySelectorAll("[data-doc-tab]")) {
+    btn.addEventListener("click", () => showDoc(btn.getAttribute("data-doc-tab"), { scroll: false }));
+  }
+  for (const chip of document.querySelectorAll("[data-doc]")) {
+    chip.addEventListener("click", ev => {
+      if (ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+      ev.preventDefault();
+      showDoc(chip.getAttribute("data-doc"), { scroll: true });
+    });
+  }
+  intro.addEventListener("click", ev => {
+    if (ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+    const link = ev.target.closest("a");
+    if (!link) return;
+    const href = link.getAttribute("href") || "";
+    const m = href.match(/^(README\.md|PAPER_REPORT\.md|NOTES\.md)(?:#([\w-]+))?$/i);
+    if (m) {
+      ev.preventDefault();
+      const matched = [...DOC_FILES].find(d => d.toLowerCase() === m[1].toLowerCase()) || "README.md";
+      showDoc(matched, { anchor: m[2] || "", scroll: true });
+    }
+  });
+  window.addEventListener("hashchange", () => {
+    const m = location.hash.match(/^#doc=(README\.md|PAPER_REPORT\.md|NOTES\.md)(?:&sec=([\w-]+))?$/i);
+    if (m) showDoc(m[1], { anchor: m[2] || "", scroll: true, pushHash: false });
+  });
+
+  const initMatch = location.hash.match(/^#doc=(README\.md|PAPER_REPORT\.md|NOTES\.md)(?:&sec=([\w-]+))?$/i);
+  await showDoc(initMatch ? initMatch[1] : "README.md", {
+    anchor: initMatch?.[2] || "",
+    scroll: Boolean(initMatch),
+    pushHash: false,
+  });
+
   const box = document.getElementById("claims");
   try {
     const claims = parseClaims(await read("submission.yaml"));
