@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Duffing Infinite-Horizon UAP Reproduction (arXiv:2602.08640)</title>
+<title>Duffing Infinite-Horizon Neural ODE Audit (arXiv:2602.08640)</title>
 <style>
   :root {
     color-scheme: light;
@@ -18,6 +18,12 @@
     --red: #ea4335;
     --orange: #fa7b17;
     --yellow: #fbbc04;
+    --ok-bg: #e6f4ea;
+    --ok-fg: #137333;
+    --warn-bg: #fef7e0;
+    --warn-fg: #b06000;
+    --bad-bg: #fce8e6;
+    --bad-fg: #c5221f;
     --link: #1a73e8;
     --shadow: 0 1px 2px rgba(15, 23, 42, 0.04), 0 4px 12px rgba(15, 23, 42, 0.03);
   }
@@ -28,8 +34,8 @@
     background: var(--bg);
     color: var(--fg);
     font-family: "Google Sans", "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
-    font-size: 14px;
-    line-height: 1.55;
+    font-size: 14.5px;
+    line-height: 1.62;
   }
   .g-bar {
     height: 3px;
@@ -37,23 +43,23 @@
     background: linear-gradient(90deg, #4285f4 0 25%, #ea4335 25% 50%, #fa7b17 50% 75%, #fbbc04 75% 100%);
   }
   .page {
-    max-width: 1200px;
+    max-width: 1120px;
     margin: 0 auto;
-    padding: 14px 18px 28px;
+    padding: 18px 20px 38px;
     display: flex;
     flex-direction: column;
-    gap: 14px;
+    gap: 16px;
   }
   a { color: var(--link); }
   .hero {
     background: linear-gradient(135deg, #ffffff 0%, #f8faff 62%, #fffbf2 100%);
     border: 1px solid var(--bd);
     border-radius: 14px;
-    padding: 16px 20px;
+    padding: 20px 22px;
     box-shadow: var(--shadow);
     display: flex;
     flex-direction: column;
-    gap: 10px;
+    gap: 11px;
   }
   .hero-top {
     display: flex;
@@ -74,7 +80,7 @@
     gap: 5px;
     font-size: 11.5px;
     font-weight: 600;
-    padding: 2px 9px;
+    padding: 2px 10px;
     border-radius: 999px;
     border: 1px solid var(--bd);
     background: #ffffff;
@@ -103,15 +109,16 @@
   }
   .hero h1 {
     margin: 0;
-    font-size: 22px;
-    line-height: 1.25;
+    font-size: 24px;
+    line-height: 1.26;
     letter-spacing: -0.015em;
     color: var(--fg);
   }
   .hero-sub {
     margin: 0;
-    color: var(--muted);
-    font-size: 13.5px;
+    color: #3c4043;
+    font-size: 14.5px;
+    max-width: 82ch;
   }
   .nav-bar {
     display: flex;
@@ -174,7 +181,7 @@
     border: 1px solid var(--bd);
     border-top: 3px solid var(--blue);
     border-radius: 12px;
-    padding: 11px 13px;
+    padding: 12px 14px;
     box-shadow: var(--shadow);
     transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
   }
@@ -199,14 +206,14 @@
     font-variant-numeric: tabular-nums;
   }
   .kpi-sub {
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--muted);
   }
   .card {
     background: var(--bg);
     border: 1px solid var(--bd);
     border-radius: 12px;
-    padding: 14px 18px;
+    padding: 18px 22px;
     box-shadow: var(--shadow);
   }
   .section-head {
@@ -215,17 +222,221 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    margin-bottom: 10px;
+    margin-bottom: 12px;
   }
-  .section-head h2 {
+  .section-head h2, .article-sec h2 {
     margin: 0;
-    font-size: 16px;
+    font-size: 17.5px;
     font-weight: 700;
     letter-spacing: -0.01em;
+    color: var(--fg);
+  }
+  .article-sec h2 {
+    margin-bottom: 10px;
+  }
+  .article-sec h3 {
+    margin: 16px 0 8px;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--fg);
+  }
+  .article-prose p {
+    margin: 0 0 12px;
+    font-size: 15px;
+    line-height: 1.66;
+    color: var(--fg);
+    max-width: 82ch;
+  }
+  .article-prose p:last-child {
+    margin-bottom: 0;
+  }
+  .article-prose ul {
+    margin: 6px 0 12px;
+    padding-left: 20px;
+    max-width: 82ch;
+  }
+  .article-prose li {
+    margin: 5px 0;
+    font-size: 14.5px;
+    line-height: 1.6;
+  }
+  .callout-note {
+    margin: 12px 0;
+    padding: 11px 14px;
+    background: #f8faff;
+    border-left: 3px solid var(--blue);
+    border-radius: 0 8px 8px 0;
+    font-size: 14px;
+    color: #3c4043;
+    max-width: 82ch;
   }
   .hint {
     font-size: 12px;
     color: var(--muted);
+  }
+  .val-pill {
+    display: inline-block;
+    font-size: 11.5px;
+    font-weight: 700;
+    padding: 1px 8px;
+    border-radius: 999px;
+    white-space: nowrap;
+  }
+  .val-ok { background: var(--ok-bg); color: var(--ok-fg); }
+  .val-warn { background: var(--warn-bg); color: var(--warn-fg); }
+  .val-bad { background: var(--bad-bg); color: var(--bad-fg); }
+  .glance-table th {
+    width: 195px;
+    background: #f8faff;
+    color: #3c4043;
+    font-weight: 600;
+  }
+  .table-scroll {
+    overflow-x: auto;
+  }
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    margin: 4px 0 0;
+    font-size: 13px;
+  }
+  td, th {
+    border: 1px solid var(--bd);
+    padding: 7px 11px;
+    text-align: left;
+    vertical-align: top;
+    font-variant-numeric: tabular-nums;
+  }
+  th {
+    background: #f8faff;
+    color: #3c4043;
+    font-weight: 700;
+  }
+  tbody tr:nth-child(even) {
+    background: var(--surface);
+  }
+  tbody tr:hover {
+    background: #f1f6fe;
+  }
+  .fig-inline {
+    margin: 14px 0 4px;
+    background: var(--surface);
+    border: 1px solid var(--bd);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .fig-pair {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+    margin-top: 14px;
+  }
+  @media (max-width: 780px) {
+    .fig-pair { grid-template-columns: minmax(0, 1fr); }
+  }
+  .fig-pair .fig-inline {
+    margin: 0;
+  }
+  .fig-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .fig-title-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .fig-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 24px;
+    height: 20px;
+    padding: 0 7px;
+    border-radius: 6px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11px;
+    font-weight: 700;
+    color: #ffffff;
+    background: var(--blue);
+  }
+  .fig-num.n-red { background: var(--red); }
+  .fig-num.n-orange { background: var(--orange); }
+  .fig-num.n-yellow { background: var(--yellow); color: #202124; }
+  .fig-name {
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--fg);
+  }
+  .fig-csv {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 11.5px;
+    color: var(--muted);
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .fig-btn {
+    appearance: none;
+    border: 1px solid var(--bd);
+    background: #ffffff;
+    border-radius: 8px;
+    padding: 8px;
+    cursor: zoom-in;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    transition: border-color 150ms ease;
+  }
+  .fig-btn:hover {
+    border-color: var(--blue);
+  }
+  .fig-btn img {
+    max-width: 100%;
+    width: 100%;
+    height: auto;
+    display: block;
+    border-radius: 4px;
+    background: #ffffff;
+  }
+  figcaption {
+    color: #3c4043;
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .appendix-details {
+    border: 1px solid var(--bd);
+    border-radius: 12px;
+    background: var(--bg);
+    box-shadow: var(--shadow);
+    padding: 14px 20px;
+  }
+  .appendix-details > summary {
+    cursor: pointer;
+    font-size: 15.5px;
+    font-weight: 700;
+    color: var(--fg);
+    list-style: none;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .appendix-details > summary::-webkit-details-marker {
+    display: none;
+  }
+  .appendix-details[open] > summary {
+    margin-bottom: 12px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--bd);
   }
   .claim {
     border: 1px solid var(--bd);
@@ -248,139 +459,10 @@
   .claim p {
     margin: 6px 0 10px;
   }
-  .table-scroll {
-    overflow-x: auto;
-  }
-  table {
-    border-collapse: collapse;
-    width: 100%;
-    margin: 4px 0 0;
-    font-size: 13px;
-  }
-  td, th {
-    border: 1px solid var(--bd);
-    padding: 6px 10px;
-    text-align: left;
-    vertical-align: top;
-    font-variant-numeric: tabular-nums;
-  }
-  th {
-    background: #f8faff;
-    color: #3c4043;
-    font-weight: 700;
-  }
-  tbody tr:nth-child(even) {
-    background: var(--surface);
-  }
-  tbody tr:hover {
-    background: #f1f6fe;
-  }
-  .gallery-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 12px;
-  }
-  @media (max-width: 760px) {
-    .gallery-grid { grid-template-columns: minmax(0, 1fr); }
-  }
-  .fig-card {
-    margin: 0;
-    background: var(--surface);
-    border: 1px solid var(--bd);
-    border-radius: 10px;
-    padding: 10px 12px 12px;
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    transition: border-color 150ms ease, transform 150ms ease, box-shadow 150ms ease;
-  }
-  .fig-card:hover {
-    border-color: var(--blue-soft);
-    transform: translateY(-2px);
-    box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
-  }
-  .fig-title-row {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-  }
-  .fig-num {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 24px;
-    height: 20px;
-    padding: 0 6px;
-    border-radius: 6px;
-    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 11px;
-    font-weight: 700;
-    color: #ffffff;
-    background: var(--blue);
-  }
-  .fig-num.n-red { background: var(--red); }
-  .fig-num.n-orange { background: var(--orange); }
-  .fig-num.n-yellow { background: var(--yellow); color: #202124; }
-  .fig-name {
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--fg);
-  }
-  .fig-btn {
-    appearance: none;
-    border: 1px solid var(--bd);
-    background: #ffffff;
-    border-radius: 8px;
-    padding: 6px;
-    cursor: zoom-in;
-    display: flex;
-    flex: 1;
-    align-items: center;
-    justify-content: center;
-    width: 100%;
-    transition: border-color 150ms ease;
-  }
-  .fig-btn:hover {
-    border-color: var(--blue);
-  }
-  .fig-btn img {
-    max-width: 100%;
-    width: 100%;
-    height: auto;
-    display: block;
-    border-radius: 5px;
-    background: #ffffff;
-  }
-  figcaption {
-    color: var(--muted);
-    font-size: 12px;
-    line-height: 1.45;
-  }
-  .readme-body h1 {
-    margin: 0 0 6px;
-    font-size: 18px;
-    border-bottom: 1px solid var(--bd);
-    padding-bottom: 6px;
-  }
-  .readme-body h2 {
-    margin: 16px 0 6px;
-    font-size: 15px;
-    color: var(--fg);
-  }
-  .readme-body h3 {
-    margin: 12px 0 4px;
-    font-size: 14px;
-  }
-  .readme-body p, .readme-body ul, .readme-body ol {
-    margin: 6px 0 10px;
-  }
-  .readme-body li {
-    margin: 3px 0;
-  }
   .article-head {
     border-bottom: 1px solid var(--bd);
     padding-bottom: 10px;
-    margin-bottom: 12px;
+    margin-bottom: 14px;
   }
   .article-title-group {
     display: flex;
@@ -435,6 +517,37 @@
     border-color: var(--blue);
     color: var(--blue);
   }
+  .readme-body h1 {
+    margin: 0 0 8px;
+    font-size: 18px;
+    border-bottom: 1px solid var(--bd);
+    padding-bottom: 6px;
+  }
+  .readme-body h2 {
+    margin: 18px 0 7px;
+    font-size: 15.5px;
+    color: var(--fg);
+  }
+  .readme-body h3 {
+    margin: 14px 0 5px;
+    font-size: 14.5px;
+  }
+  .readme-body p, .readme-body ul, .readme-body ol {
+    margin: 6px 0 11px;
+  }
+  .readme-body li {
+    margin: 3px 0;
+  }
+  .math-block {
+    margin: 10px 0 14px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--bd);
+    border-radius: 8px;
+    font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    font-size: 13px;
+    overflow-x: auto;
+  }
   .md-hr {
     border: 0;
     border-top: 1px solid var(--bd);
@@ -458,7 +571,7 @@
     padding: 1px 5px;
     border-radius: 4px;
     font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    font-size: 0.9em;
+    font-size: 0.89em;
   }
   pre {
     overflow-x: auto;
@@ -533,116 +646,351 @@
       <div class="pill-row">
         <span class="pill pill-blue">NeurIPS 2026 Reproduction</span>
         <span class="pill pill-mono">arXiv:2602.08640</span>
-        <span class="pill pill-orange">Figure 4A–B · Appendix F.1</span>
+        <span class="pill pill-orange">Figure 4A-B &amp; Appendix F.1</span>
       </div>
-      <span class="pill pill-verified">VERIFIED · Full CPU + 5-Seed Modal</span>
+      <span class="pill pill-verified">VERIFIED · Full CPU + 5-seed Modal</span>
     </div>
-    <h1>Duffing Infinite-Horizon Neural ODE</h1>
-    <p class="hero-sub">Deterministic 8,100-start CPU replay (90 × 90 grid through t = 30), three solver consistency checks (RK4, RK4 half-step, DOP853), and a 5-seed C¹ vs C⁰ Modal retraining audit.</p>
-    <nav class="nav-bar" aria-label="Evidence">
+    <h1>Why a C¹ neural ODE with 99.963% basin accuracy still flips trajectories near the separatrix</h1>
+    <p class="hero-sub">We replayed the released Duffing neural ODE across all 8,100 starts of the 90 x 90 grid through t = 30 under three ODE solvers, then ran a 5-seed from-scratch C¹ versus C⁰ retraining audit on Modal.</p>
+    <nav class="nav-bar" aria-label="Evidence links">
       <a class="btn-primary" href="https://huggingface.co/spaces/tjunjie1408/neurips26-explainer-2602.08640" target="_blank" rel="noopener">Interactive Explainer ↗</a>
-      <a class="nav-chip" href="PAPER_REPORT.md" data-doc="PAPER_REPORT.md">Paper report</a>
-      <a class="nav-chip" href="NOTES.md" data-doc="NOTES.md">Audit notes</a>
+      <a class="nav-chip" href="https://arxiv.org/html/2602.08640v6#S6" target="_blank" rel="noopener">arXiv paper ↗</a>
+      <a class="nav-chip" href="https://github.com/Asagodi/uap-infinite-time-code/tree/6659b050b8d03e1fdf25c3baa529bbf8566de296" target="_blank" rel="noopener">Upstream code ↗</a>
+      <a class="nav-chip" href="#article-card">Full reports ↓</a>
+      <a class="nav-chip" href="#manifest-details">Raw manifest ↓</a>
       <a class="nav-chip" href="submission.yaml">submission.yaml</a>
       <a class="nav-chip" href="claims/duffing_fig4/results.json">results.json</a>
-      <a class="nav-chip" href="figures/separatrix_distance_bins.csv">Distance bins CSV</a>
-      <a class="nav-chip" href="figures/duffing_c1_vs_c0_retrain.csv">C1 vs C0 CSV</a>
     </nav>
   </header>
 
   <section class="kpi-strip" aria-label="Key reproduced metrics">
     <div class="kpi-card">
-      <div class="kpi-label">Basin Agreement (3 Solvers)</div>
+      <div class="kpi-label">Basin agreement (3 solvers)</div>
       <div class="kpi-value">99.963%</div>
-      <div class="kpi-sub">3 switches / 8,100 starts</div>
+      <div class="kpi-sub">3 switches in 8,100 starts (RK4, RK4/2, DOP853)</div>
     </div>
     <div class="kpi-card k-red">
       <div class="kpi-label">Exceedance &gt; 0.05</div>
       <div class="kpi-value">0.014074</div>
-      <div class="kpi-sub">114 / 8,100 starts (0.10: 54 · 0.20: 32)</div>
+      <div class="kpi-sub">114 starts (&gt; 0.10: 54; &gt; 0.20: 32)</div>
     </div>
     <div class="kpi-card k-orange">
-      <div class="kpi-label">Separatrix Band Enrichment</div>
-      <div class="kpi-value">99.1%–100%</div>
-      <div class="kpi-sub">Within 6.59% ribbon · 25.7× decay</div>
+      <div class="kpi-label">Separatrix band share</div>
+      <div class="kpi-value">99.1% to 100%</div>
+      <div class="kpi-sub">Inside 6.59% ribbon (15.04x to 15.17x grid rate)</div>
     </div>
     <div class="kpi-card k-yellow">
-      <div class="kpi-label">CPU Replay &amp; Modal Audit</div>
-      <div class="kpi-value">214.9 s</div>
-      <div class="kpi-sub">Byte-identical + 10-fit C¹/C⁰ retrain</div>
+      <div class="kpi-label">5-seed C¹ vs C⁰ sup error</div>
+      <div class="kpi-value">~9.0x lower</div>
+      <div class="kpi-sub">Field sup 0.0110 vs 0.0993 ($0.2355 Modal run)</div>
     </div>
   </section>
 
-  <section class="card" aria-labelledby="claims-heading">
+  <section class="card article-sec article-prose" aria-labelledby="glance-heading">
     <div class="section-head">
-      <h2 id="claims-heading">Claim &amp; Measured Quantities</h2>
-      <span class="hint">Loaded live from submission.yaml &amp; results.json</span>
+      <h2 id="glance-heading">At a glance</h2>
+      <span class="hint">Claim scope, solver cross-checks, and measured costs</span>
     </div>
-    <div id="claims" aria-live="polite"></div>
+    <div class="table-scroll">
+      <table class="glance-table">
+        <tbody>
+          <tr>
+            <th scope="row">Claim tested</th>
+            <td>Figure 4A-B and Appendix F.1: sampled max rollout error, final x-sign basin switches, and exceedance fractions on [-2, 2]&sup2; through T = 30.</td>
+          </tr>
+          <tr>
+            <th scope="row">Verdict</th>
+            <td><span class="val-pill val-ok">Verified</span> Exact match to reported switch count and 3-decimal exceedance targets across two deterministic 6-worker CPU replays.</td>
+          </tr>
+          <tr>
+            <th scope="row">What we ran</th>
+            <td>Released checkpoint <code>duffing_w64_d2.pt</code> under float64 RK4 (dt = 0.01), half-step RK4 (dt = 0.005), and adaptive DOP853 (rtol = 1e-10, atol = 1e-12), plus 10 paired C¹/C⁰ from-scratch fits across seeds 0-4.</td>
+          </tr>
+          <tr>
+            <th scope="row">Main finding</th>
+            <td>All 3 basin flips and 100% of trajectories exceeding 0.10 error sit inside a 6.59% band around the saddle stable manifold; median error decays 25.7x from closest to farthest distance bin.</td>
+          </tr>
+          <tr>
+            <th scope="row">Compute and cost</th>
+            <td>Local CPU replays finished in 214.9 s and 213.5 s (6 workers, AMD Ryzen 7 250). The 10-fit Modal C¹/C⁰ audit finished in 1,413.5 s wall time at $0.2355 total recorded billing.</td>
+          </tr>
+          <tr>
+            <th scope="row">Offline replay</th>
+            <td><code>bash claims/duffing_fig4/run.sh --device cpu --cpu-workers 6 --output-dir outputs/replay/local</code></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h3>In short</h3>
+    <p>Ságodi and Park study why standard neural ODE approximations fail over long rollouts in multistable systems. On the damped bistable Duffing oscillator (<code>ẋ = y</code>, <code>ẏ = x - x³ - 0.5y</code>), trajectories flow toward two stable spiral attractors at <code>(±1, 0)</code> divided by the stable manifold of the saddle at <code>(0, 0)</code>. Even a small approximation error near that dividing curve can send an initial condition into the opposite well.</p>
+    <p>Our full CPU replay reproduces every headline figure in Appendix F.1. Across 8,100 starts on the 90 x 90 grid, the released C¹-trained MLP flips final basin sign on 3 starts (99.963% agreement) and gives strict exceedance fractions of 0.014074, 0.006667, and 0.003951 at thresholds 0.05, 0.10, and 0.20 (paper targets: 3, 0.014, 0.007, 0.004). Replacing fixed-step RK4 with half-step RK4 or high-order DOP853 changes zero basin labels and zero threshold memberships.</p>
+    <p>Two additional audits explain how the surrogate achieves that boundary confinement and where error remains. First, backward tracing of the saddle separatrix shows 113 of 114 starts above 0.05 (99.12%) and all starts above 0.10 or 0.20 lie within one grid spacing of the dividing curve, yet those 3 flipped trajectories hit transient peak distances up to 2.285 (roughly 620x the 0.003686 median). Second, our 5-seed from-scratch Modal sweep shows that adding Jacobian supervision lowers supremum field error ~9.0x and prevents off-separatrix drift seen in field-only fits.</p>
   </section>
 
-  <section class="card" aria-labelledby="figures-heading">
+  <section class="card article-sec" aria-labelledby="findings-heading">
     <div class="section-head">
-      <h2 id="figures-heading">Reproduced Figures</h2>
-      <span class="hint">Click any plot to enlarge</span>
+      <h2 id="findings-heading">Findings in plain words</h2>
+      <span class="hint">Direct comparison between paper targets and measured outputs</span>
     </div>
-    <div class="gallery-grid">
-      <figure class="fig-card">
-        <div class="fig-title-row">
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Check or quantity</th>
+            <th scope="col">What the paper reports</th>
+            <th scope="col">What our runs measured</th>
+            <th scope="col">Diagnostic takeaway</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Basin switches across 8,100 starts</td>
+            <td>3 switches (99.96% agreement)</td>
+            <td><span class="val-pill val-ok">3 / 8,100 (99.963%)</span></td>
+            <td>Identical across RK4 dt = 0.01, dt = 0.005, and DOP853.</td>
+          </tr>
+          <tr>
+            <td>Trajectory error exceedance (&epsilon; = 0.05)</td>
+            <td>0.014</td>
+            <td><span class="val-pill val-ok">0.014074 (114 / 8,100)</span></td>
+            <td>Strict (&gt;) and inclusive (&ge;) counts both give 114 (0 ties).</td>
+          </tr>
+          <tr>
+            <td>Trajectory error exceedance (&epsilon; = 0.10)</td>
+            <td>0.007</td>
+            <td><span class="val-pill val-ok">0.006667 (54 / 8,100)</span></td>
+            <td>Strict and inclusive counts both give 54 (0 ties).</td>
+          </tr>
+          <tr>
+            <td>Trajectory error exceedance (&epsilon; = 0.20)</td>
+            <td>0.004</td>
+            <td><span class="val-pill val-ok">0.003951 (32 / 8,100)</span></td>
+            <td>Strict and inclusive counts both give 32 (0 ties).</td>
+          </tr>
+          <tr>
+            <td>Typical vs peak transient rollout error</td>
+            <td>Order 10⁻³ typical; ~1.8 basin scale</td>
+            <td>Median 0.003686; max 2.28465</td>
+            <td>The 3 flipped trajectories peak at ~620x the grid median.</td>
+          </tr>
+          <tr>
+            <td>Numerical solver sensitivity (3 solvers)</td>
+            <td>Single fixed-step RK4 pass</td>
+            <td><span class="val-pill val-ok">0 label or threshold changes</span></td>
+            <td>Max learned solver gap is 1.37e-4; smallest margin to any cutoff is 8.47e-5 (0 starts inside solver-gap bound).</td>
+          </tr>
+          <tr>
+            <td>Concentration within 1 grid spacing (4/89 = 0.04494)</td>
+            <td>Visual heatmap along separatrix (Fig. 4A)</td>
+            <td><span class="val-pill val-ok">99.12% (&gt; 0.05); 100% (&gt; 0.10, &gt; 0.20)</span></td>
+            <td>Band holds 534 / 8,100 starts (6.59%), yielding 15.04x to 15.17x geometric enrichment.</td>
+          </tr>
+          <tr>
+            <td>From-scratch Seed-0 parity vs bundled weights</td>
+            <td>Released <code>duffing_w64_d2.pt</code></td>
+            <td><span class="val-pill val-ok">Max weight delta 8.174e-15</span></td>
+            <td>Exact 3 switches and 114 / 54 / 32 exceedances recovered from scratch.</td>
+          </tr>
+          <tr>
+            <td>Paired 5-seed C¹ vs C⁰ retraining audit</td>
+            <td>Not evaluated across seeds</td>
+            <td><span class="val-pill val-warn">14/15 exceedance wins; n = 5 switches N.S.</span></td>
+            <td>Field sup 0.0110 vs 0.0993; Jacobian sup 0.2186 vs 1.5771; switches 5.2 ± 3.96 vs 13.8 ± 8.93.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="card article-sec article-prose" aria-labelledby="sec-spatial-heading">
+    <h2 id="sec-spatial-heading">Where trajectories diverge and flip</h2>
+    <p>Evaluating the flow across 8,100 starts reveals extreme skew between basin interiors and the boundary curve. Inside the two attraction wells, damped flow contracts trajectories smoothly toward <code>(&plusmn;1, 0)</code> well before t = 30, keeping the grid-wide median maximum error down to 0.003686. Only 534 of 8,100 starts (6.593%) lie within one grid spacing (4/89 = 0.04494) of the reference backward-traced separatrix.</p>
+    <p>All three basin switches sit tightly inside that thin boundary strip. Their coordinates <code>(-1.685, 0.202)</code>, <code>(-1.461, 0.966)</code>, and <code>(-0.876, 0.966)</code> lie at perpendicular distances between 9.88e-5 and 1.02e-3 from the saddle's stable manifold. Because a saddle flip sends the learned flow to the opposite spiral attractor before damping settles it down, those three starts produce transient Euclidean distances of 2.187, 2.224, and 2.285 even though equilibrium wells sit near (&plusmn;1, 0). Appendix F.1 cites an asymptotic basin scale of ~1.8; measuring full trajectories clarifies that transient peak divergence reaches 2.285.</p>
+    <p>Two code-level checks ruled out solver discretization artifacts and boundary-inequality ambiguity. First, Equation (7) in Appendix F.1 prints an inclusive <code>&ge;</code> cutoff whereas the upstream plotting script implements strict <code>&gt;</code>; zero of the 8,100 starts hit any threshold with zero margin, so both inequalities return identical counts (114, 54, 32). Second, refining the reference separatrix from launch offset 1e-6 down to 1e-7 (sampling step 0.001, DOP853 tolerances 1e-12/1e-14) shifts distances by at most 6.63e-6 and changes zero band memberships.</p>
+
+    <figure class="fig-inline">
+      <div class="fig-title-row">
+        <div class="fig-title-left">
           <span class="fig-num">01</span>
-          <span class="fig-name">Phase Plane &amp; Separatrix Map</span>
+          <span class="fig-name">Phase-plane error map, backward-traced separatrix, and flipped starts</span>
         </div>
-        <button class="fig-btn" type="button" data-zoom="figures/duffing_phase_and_separatrix.png" data-caption="Phase plane exceedance map over 8,100 starts with basin switches and 6.59% separatrix ribbon.">
-          <img src="figures/duffing_phase_and_separatrix.png" alt="Duffing phase plane error map and separatrix neighborhood">
-        </button>
-        <figcaption>Phase plane exceedance map over 8,100 starts with basin switches and 6.59% separatrix ribbon.</figcaption>
-      </figure>
-      <figure class="fig-card">
+        <div class="fig-csv">
+          <a href="figures/phase_grid.csv">phase_grid.csv</a>
+          <a href="figures/reference_separatrix.csv">reference_separatrix.csv</a>
+        </div>
+      </div>
+      <button class="fig-btn" type="button" data-zoom="figures/duffing_phase_and_separatrix.png" data-caption="Figure 1: Phase-plane max error over 8,100 starts on [-2, 2]^2 with the reference saddle separatrix, the 6.59% one-grid-spacing band, and the 3 basin-flipped trajectories.">
+        <img src="figures/duffing_phase_and_separatrix.png" alt="Phase-plane error map across 8,100 starts showing the reference saddle separatrix and 3 basin switches">
+      </button>
+      <figcaption><strong>Figure 1.</strong> Sampled max rollout error across the 90 x 90 grid on [-2, 2]&sup2; through t = 30. The 6.59% band around the backward-traced saddle stable manifold captures 113 of 114 errors above 0.05, all 54 above 0.10, all 32 above 0.20, and all 3 basin switches (each within 0.00102 of the separatrix).</figcaption>
+    </figure>
+  </section>
+
+  <section class="card article-sec article-prose" aria-labelledby="sec-decay-heading">
+    <h2 id="sec-decay-heading">How error decays away from the separatrix and across thresholds</h2>
+    <p>Binning the 8,100 starts logarithmically by Euclidean distance to the separatrix turns Figure 4A's visual gradient into a quantitative curve. In the innermost bin covering distances from 0 to 0.0112 (n = 134 starts), median max rollout error is 0.07438 and the 90th percentile reaches 0.4705. In the second bin from 0.0112 to 0.0225 (n = 142), median error drops to 0.03226 and the 90th percentile falls to 0.05872, already nearly an order of magnitude lower.</p>
+    <p>Moving farther into the basin interiors confirms clean monotonic collapse. Outside 0.18 distance units (over 5,900 interior starts across the outermost three bins), median error sits near 0.00289 to 0.00358, a 25.7x reduction in median error and a 110.2x reduction in 90th-percentile error between the innermost and outermost bins. Within the 6.59% one-grid-spacing ribbon, threshold exceedance runs at 21.16% (&gt; 0.05), 10.11% (&gt; 0.10), and 5.99% (&gt; 0.20), matching the geometric 15.17x ceiling whenever every exceedance sits inside the band.</p>
+    <p>Across the full grid, cross-solver integration confirms that the continuous exceedance curve is a property of the learned vector field rather than RK4 step-size error. Maximum discrepancy between RK4 (dt = 0.01) and DOP853 (1e-10 / 1e-12) across all 8,100 trajectories is 4.92e-6 on the reference Duffing ODE and 1.37e-4 on the learned neural network, well separated from observed threshold counts.</p>
+
+    <div class="fig-pair">
+      <figure class="fig-inline">
         <div class="fig-title-row">
-          <span class="fig-num n-red">02</span>
-          <span class="fig-name">Exceedance Curve (Log-Log)</span>
+          <div class="fig-title-left">
+            <span class="fig-num n-red">02</span>
+            <span class="fig-name">Error vs separatrix distance</span>
+          </div>
+          <div class="fig-csv">
+            <a href="figures/separatrix_distance_bins.csv">separatrix_distance_bins.csv</a>
+          </div>
         </div>
-        <button class="fig-btn" type="button" data-zoom="figures/duffing_exceedance_curve.png" data-caption="Empirical exceedance fraction across thresholds matching Appendix F.1.">
-          <img src="figures/duffing_exceedance_curve.png" alt="Log-log error exceedance fraction versus threshold" loading="lazy">
+        <button class="fig-btn" type="button" data-zoom="figures/duffing_error_vs_separatrix_distance.png" data-caption="Figure 2: Median and 90th-percentile rollout error binned by distance to the backward-traced saddle separatrix (8,100 starts).">
+          <img src="figures/duffing_error_vs_separatrix_distance.png" alt="Median and 90th percentile trajectory error plotted against distance to the separatrix" loading="lazy">
         </button>
-        <figcaption>Empirical exceedance fraction across thresholds matching Appendix F.1.</figcaption>
+        <figcaption><strong>Figure 2.</strong> Log-binned median and 90th-percentile rollout errors across the 8 distance bins in <code>separatrix_distance_bins.csv</code>, falling 25.7x in median and 110.2x in p90 from the separatrix outward.</figcaption>
       </figure>
-      <figure class="fig-card">
+
+      <figure class="fig-inline">
         <div class="fig-title-row">
-          <span class="fig-num n-orange">03</span>
-          <span class="fig-name">Error vs Separatrix Distance</span>
+          <div class="fig-title-left">
+            <span class="fig-num n-orange">03</span>
+            <span class="fig-name">Exceedance curve (log-log)</span>
+          </div>
+          <div class="fig-csv">
+            <a href="figures/exceedance_summary.csv">exceedance_summary.csv</a>
+          </div>
         </div>
-        <button class="fig-btn" type="button" data-zoom="figures/duffing_error_vs_separatrix_distance.png" data-caption="Geometric decay of median and p90 trajectory error away from the separatrix.">
-          <img src="figures/duffing_error_vs_separatrix_distance.png" alt="Median and percentile trajectory error versus distance to separatrix" loading="lazy">
+        <button class="fig-btn" type="button" data-zoom="figures/duffing_exceedance_curve.png" data-caption="Figure 3: Empirical exceedance fraction across thresholds compared against Appendix F.1 markers (0.05, 0.10, 0.20).">
+          <img src="figures/duffing_exceedance_curve.png" alt="Empirical exceedance curve matching Appendix F.1 thresholds" loading="lazy">
         </button>
-        <figcaption>Geometric decay of median and p90 trajectory error away from the separatrix.</figcaption>
-      </figure>
-      <figure class="fig-card">
-        <div class="fig-title-row">
-          <span class="fig-num n-yellow">04</span>
-          <span class="fig-name">5-Seed C¹ vs C⁰ Retraining Audit</span>
-        </div>
-        <button class="fig-btn" type="button" data-zoom="figures/duffing_c1_vs_c0_retrain.png" data-caption="Five-seed C1 Jacobian-regularized versus C0 field-only retraining audit.">
-          <img src="figures/duffing_c1_vs_c0_retrain.png" alt="Five-seed C1 versus C0 Modal retraining comparison" loading="lazy">
-        </button>
-        <figcaption>Five-seed C1 Jacobian-regularized versus C0 field-only retraining audit.</figcaption>
+        <figcaption><strong>Figure 3.</strong> Continuous strict (&gt;) and inclusive (&ge;) exceedance curves overlaid with Appendix F.1 reference markers at &epsilon; = 0.05 (0.014074), 0.10 (0.006667), and 0.20 (0.003951).</figcaption>
       </figure>
     </div>
   </section>
+
+  <section class="card article-sec article-prose" aria-labelledby="sec-retrain-heading">
+    <h2 id="sec-retrain-heading">Does Jacobian supervision drive boundary confinement?</h2>
+    <p>Replaying a single released checkpoint cannot isolate why errors stay pinned to the separatrix. To test the effect of C¹ Sobolev regularization directly, we ran a paired 5-seed from-scratch retraining experiment (seeds 0-4) comparing Jacobian-supervised training (weight 1.0) against field-only MSE training (weight 0.0). Both arms used identical float64 <code>2 -&gt; 64 -&gt; 64 -&gt; 2</code> tanh MLPs, identical sets of 8,000 uniform training points, matched initial weights per seed, and 5,000 full-batch Adam steps (cosine schedule from lr = 0.002) across 10 cloud runs ($0.2355 total Modal cost).</p>
+    <p>First, from-scratch C¹ training at seed 0 matched every parameter of the bundled upstream checkpoint <code>duffing_w64_d2.pt</code> within a maximum absolute delta of 8.174e-15 (3.631e-14 L2 norm) and reproduced the exact three-solver trajectory counts (3 switches, 114 / 54 / 32 exceedances). All 11 evaluated grids (10 fresh models plus the bundled reference) produced zero basin or threshold membership shifts across RK4 (dt = 0.01), RK4 (dt = 0.005), and DOP853.</p>
+    <p>Second, across all five seeds, Jacobian regularization lowered 200 x 200 field supremum error by ~9.0x (0.010995 ± 0.001787 vs 0.099267 ± 0.010092) and Jacobian supremum error by ~7.2x (0.218568 ± 0.019718 vs 1.577052 ± 0.099150). C¹ reduced rollout exceedances on 14 of 15 paired <code>(seed, threshold)</code> cells (5/5 at ε = 0.05 and 0.10; 4/5 at ε = 0.20, where seed 2 gave 61 vs 55) and confined 96.3% to 99.1% of &gt; 0.05 errors and 100% of &gt; 0.10 and &gt; 0.20 errors into the separatrix ribbon (15.169x ceiling). Field-only C⁰ fits left 33% to 41% of their &gt; 0.05 exceedances drifting outside the separatrix band (9.718x ± 0.468x enrichment).</p>
+
+    <div class="callout-note">
+      <strong>Calibrated caveat on discrete switch count:</strong> While C¹ improved discrete basin flips on seeds 0, 1, and 4 (3 vs 17, 2 vs 28, and 2 vs 10 switches), C⁰ had slightly fewer flips on seeds 2 and 3 (7 vs 10 and 7 vs 9). At n = 5 paired seeds, the mean switch difference (5.2 ± 3.96 vs 13.8 ± 8.93; paired -8.6 ± 12.03) is not statistically significant even though field accuracy, Jacobian regularity, and boundary confinement all favor C¹ decisively.
+    </div>
+
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">5-seed metric (mean ± sample SD)</th>
+            <th scope="col">C¹ (field + Jacobian)</th>
+            <th scope="col">C⁰ (field MSE only)</th>
+            <th scope="col">Paired C¹ - C⁰</th>
+            <th scope="col">Bundled ckpt</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Field sup error (200 x 200)</td>
+            <td>0.010995 &plusmn; 0.001787</td>
+            <td>0.099267 &plusmn; 0.010092</td>
+            <td>-0.088272 &plusmn; 0.009291</td>
+            <td>0.009374</td>
+          </tr>
+          <tr>
+            <td>Jacobian sup error (200 x 200)</td>
+            <td>0.218568 &plusmn; 0.019718</td>
+            <td>1.577052 &plusmn; 0.099150</td>
+            <td>-1.358484 &plusmn; 0.089999</td>
+            <td>0.193608</td>
+          </tr>
+          <tr>
+            <td>Basin switches (8,100 starts)</td>
+            <td>5.2 &plusmn; 3.96</td>
+            <td>13.8 &plusmn; 8.93</td>
+            <td>-8.6 &plusmn; 12.03</td>
+            <td>3</td>
+          </tr>
+          <tr>
+            <td>Exceedance &gt; 0.05 (% of grid)</td>
+            <td>1.877% &plusmn; 1.041%</td>
+            <td>5.840% &plusmn; 2.491%</td>
+            <td>-3.963% &plusmn; 3.307%</td>
+            <td>1.407%</td>
+          </tr>
+          <tr>
+            <td>Exceedance &gt; 0.05 enrichment</td>
+            <td>14.850x &plusmn; 0.188x</td>
+            <td>9.718x &plusmn; 0.468x</td>
+            <td>+5.133x &plusmn; 0.603x</td>
+            <td>15.035x</td>
+          </tr>
+          <tr>
+            <td>Exceedance &gt; 0.10 enrichment</td>
+            <td>15.169x &plusmn; 0.000x</td>
+            <td>12.242x &plusmn; 1.034x</td>
+            <td>+2.927x &plusmn; 1.034x</td>
+            <td>15.169x</td>
+          </tr>
+          <tr>
+            <td>Mean terminal error at t = 30 (RK4)</td>
+            <td>0.001952 &plusmn; 0.000902</td>
+            <td>0.005866 &plusmn; 0.002712</td>
+            <td>-0.003914 &plusmn; 0.003305</td>
+            <td>0.001513</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <figure class="fig-inline">
+      <div class="fig-title-row">
+        <div class="fig-title-left">
+          <span class="fig-num n-yellow">04</span>
+          <span class="fig-name">Five-seed C¹ versus C⁰ Modal retraining comparison</span>
+        </div>
+        <div class="fig-csv">
+          <a href="figures/duffing_c1_vs_c0_retrain.csv">duffing_c1_vs_c0_retrain.csv</a>
+        </div>
+      </div>
+      <button class="fig-btn" type="button" data-zoom="figures/duffing_c1_vs_c0_retrain.png" data-caption="Figure 4: Paired 5-seed from-scratch C1 versus C0 comparison across field/Jacobian errors, exceedances, separatrix enrichment, and basin switches.">
+        <img src="figures/duffing_c1_vs_c0_retrain.png" alt="Five-seed C1 versus C0 retraining audit metrics across seeds 0 to 4" loading="lazy">
+      </button>
+      <figcaption><strong>Figure 4.</strong> Paired 5-seed retraining audit (<code>duffing-retrain-c1c0-v1</code>). C¹ seed 0 matches <code>duffing_w64_d2.pt</code> to 8.17e-15 max weight delta, and all five C¹ seeds confine 100% of errors above 0.10 to the separatrix ribbon (15.169x enrichment).</figcaption>
+    </figure>
+  </section>
+
+  <section class="card article-sec article-prose" aria-labelledby="sec-limits-heading">
+    <h2 id="sec-limits-heading">Limits, scope, and offline reproduction</h2>
+    <p>This audit establishes sampled finite-horizon fidelity (T = 30, 90 x 90 grid on [-2, 2]&sup2;) for a single strongly damped 2D bistable oscillator (&gamma; = 0.5), where asymptotic behavior stabilizes quickly away from the origin. It does not test infinite-time phase drift (P-type) or limit-cycle discretization (D-type) regimes covered elsewhere in the paper, and GPU checkpoint replay via Modal was left unrun because CPU execution ran cleanly in under four minutes per pass. Same-platform CPU replays produce byte-identical scientific CSV exports, while cross-OS CPU runs preserve identical integer counts, basin labels, and threshold memberships within &le; 4e-12 floating-point rounding.</p>
+    <pre><code class="language-bash">python -m pip install -r env/requirements.txt
+bash data/fetch.sh
+python -m pytest -q tests
+bash claims/duffing_fig4/run.sh --device cpu --cpu-workers 6 --output-dir outputs/replay/local
+python claims/duffing_fig4/src/plot_duffing.py outputs/replay/local</code></pre>
+  </section>
+
+  <details id="manifest-details" class="appendix-details">
+    <summary>
+      <span>Appendix A: Machine-verified claim manifest and raw results.json</span>
+      <span class="hint">Loaded live from submission.yaml and claims/duffing_fig4/results.json</span>
+    </summary>
+    <div id="claims" aria-live="polite"></div>
+  </details>
 
   <section class="card" id="article-card" aria-labelledby="logbook-heading">
     <div class="section-head article-head">
       <div class="article-title-group">
-        <h2 id="logbook-heading">Articles &amp; Audit Notes</h2>
+        <h2 id="logbook-heading">Appendix B: Full reports and audit notes</h2>
         <div class="doc-tabs" role="tablist" aria-label="Reproduction documents">
-          <button class="doc-tab active" type="button" role="tab" aria-selected="true" data-doc-tab="README.md">Overview (README.md)</button>
-          <button class="doc-tab" type="button" role="tab" aria-selected="false" data-doc-tab="PAPER_REPORT.md">Paper Report (PAPER_REPORT.md)</button>
-          <button class="doc-tab" type="button" role="tab" aria-selected="false" data-doc-tab="NOTES.md">Audit Notes (NOTES.md)</button>
+          <button class="doc-tab active" type="button" role="tab" aria-selected="true" data-doc-tab="PAPER_REPORT.md">Paper report (PAPER_REPORT.md)</button>
+          <button class="doc-tab" type="button" role="tab" aria-selected="false" data-doc-tab="NOTES.md">Audit notes (NOTES.md)</button>
+          <button class="doc-tab" type="button" role="tab" aria-selected="false" data-doc-tab="README.md">Repository README (README.md)</button>
         </div>
       </div>
-      <a class="raw-doc-link" id="raw-doc-link" href="README.md" target="_blank" rel="noopener">Raw README.md ↗</a>
+      <a class="raw-doc-link" id="raw-doc-link" href="PAPER_REPORT.md" target="_blank" rel="noopener">Raw PAPER_REPORT.md ↗</a>
     </div>
-    <div id="readme" class="readme-body">Loading article…</div>
+    <div id="readme" class="readme-body">Loading report…</div>
   </section>
 </main>
 <script>
@@ -653,7 +1001,69 @@ const HR_LINE = /^\s*([-*_])(?:\s*\1){2,}\s*$/;
 const QUOTE_LINE = /^\s*>\s?(.*)$/;
 const TABLE_SEP = /^\s*\|?\s*:?-{2,}:?(?:\s*\|\s*:?-{2,}:?)+\s*\|?\s*$/;
 const INLINE = /`([^`]+)`|\*\*(.+?)\*\*|\[([^\]]+)\]\(([^()\s]+)\)|\*(?!\s)([^*]+?)\*|_(?!\s)([^_]+?)_(?!\w)/g;
-const DOC_FILES = new Set(["README.md", "PAPER_REPORT.md", "NOTES.md"]);
+const DOC_FILES = new Set(["PAPER_REPORT.md", "NOTES.md", "README.md"]);
+
+const SUP_MAP = {
+  "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴", "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹",
+  "+": "⁺", "-": "⁻", "=": "⁼", "(": "⁽", ")": "⁾", "T": "ᵀ", "i": "ⁱ", "n": "ⁿ",
+};
+const SUB_MAP = {
+  "0": "₀", "1": "₁", "2": "₂", "3": "₃", "4": "₄", "5": "₅", "6": "₆", "7": "₇", "8": "₈", "9": "₉",
+  "+": "₊", "-": "₋", "=": "₌", "(": "₍", ")": "₎", "a": "ₐ", "e": "ₑ", "i": "ᵢ", "j": "ⱼ",
+  "k": "ₖ", "n": "ₙ", "o": "ₒ", "p": "ₚ", "r": "ᵣ", "s": "ₛ", "t": "ₜ", "u": "ᵤ", "x": "ₓ",
+};
+const toSup = s => [...s].every(c => SUP_MAP[c]) ? [...s].map(c => SUP_MAP[c]).join("") : `^${s}`;
+const toSub = s => [...s].every(c => SUB_MAP[c]) ? [...s].map(c => SUB_MAP[c]).join("") : `_${s}`;
+
+function texToUnicode(expr) {
+  let out = expr.trim();
+  out = out.replace(/\\begin\{[pb]?matrix\}([\s\S]*?)\\end\{[pb]?matrix\}/g, (_, body) =>
+    "[" + body.trim().split(/\\\\/).map(r => r.trim().split(/\s*&\s*/).join(", ")).join("; ") + "]"
+  );
+  for (let pass = 0; pass < 3; pass++) {
+    out = out.replace(/\\frac\{([^{}]+)\}\{([^{}]+)\}/g, "$1/$2");
+    out = out.replace(/\\sqrt\{([^{}]+)\}/g, "√($1)");
+    out = out.replace(/\\(?:operatorname|mathrm|text|mathbf|mathcal)\{([^{}]+)\}/g, "$1");
+  }
+  out = out.replace(/\\dot\{([A-Za-z])\}/g, "$1\u0307");
+  out = out.replace(/\\hat(?:\{([A-Za-z\\]+)\}|\s+([A-Za-z\\]+))/g, (_, a, b) => `${a || b}\u0302`);
+  out = out.replace(/\\bar(?:\{([A-Za-z]+)\}|\s+([A-Za-z]+))/g, (_, a, b) => `${a || b}\u0304`);
+  const SYM = [
+    [/\\alpha\b/g, "α"], [/\\beta\b/g, "β"], [/\\gamma\b/g, "γ"], [/\\delta\b/g, "δ"],
+    [/\\(?:varepsilon|epsilon)\b/g, "ε"], [/\\eta\b/g, "η"], [/\\theta\b/g, "θ"], [/\\lambda\b/g, "λ"],
+    [/\\mu\b/g, "μ"], [/\\nu\b/g, "ν"], [/\\pi\b/g, "π"], [/\\rho\b/g, "ρ"],
+    [/\\sigma\b/g, "σ"], [/\\tau\b/g, "τ"], [/\\(?:varphi|phi)\b/g, "φ"], [/\\psi\b/g, "ψ"],
+    [/\\omega\b/g, "ω"], [/\\Gamma\b/g, "Γ"], [/\\Delta\b/g, "Δ"], [/\\Theta\b/g, "Θ"],
+    [/\\Lambda\b/g, "Λ"], [/\\Sigma\b/g, "Σ"], [/\\Omega\b/g, "Ω"],
+    [/\\infty\b/g, "∞"], [/\\partial\b/g, "∂"], [/\\nabla\b/g, "∇"],
+    [/\\(?:to|rightarrow)\b/g, "→"], [/\\leftarrow\b/g, "←"], [/\\leftrightarrow\b/g, "↔"],
+    [/\\(?:leq|le)\b/g, "≤"], [/\\(?:geq|ge)\b/g, "≥"], [/\\neq\b/g, "≠"],
+    [/\\approx\b/g, "≈"], [/\\pm\b/g, "±"], [/\\times\b/g, "×"], [/\\cdot\b/g, "·"],
+    [/\\in\b/g, "∈"], [/\\notin\b/g, "∉"], [/\\subset\b/g, "⊂"],
+    [/\\(?:lVert|rVert)\b/g, "‖"], [/\\\|/g, "‖"], [/\\(?:ldots|dots)\b/g, "…"],
+    [/\\qquad/g, "  "], [/\\quad/g, " "], [/\\[,;!]/g, " "], [/\\#/g, "#"], [/\\([{}])/g, "$1"],
+  ];
+  for (const [re, rep] of SYM) out = out.replace(re, rep);
+  out = out.replace(/\^\{([^{}]+)\}/g, (_, s) => toSup(s.trim()));
+  out = out.replace(/\^([0-9+\-Tin])/g, (_, s) => toSup(s));
+  out = out.replace(/_\{([^{}]+)\}/g, (_, s) => toSub(s.trim()));
+  out = out.replace(/_([0-9+\-aeijknoprstux])/g, (_, s) => toSub(s));
+  out = out.replace(/\{([^{}]+)\}/g, "$1");
+  return out.replace(/\s+/g, " ").trim();
+}
+
+function formatMathText(text) {
+  if (!text || (!text.includes("$") && !text.includes("\\("))) return text;
+  let out = text.replace(/\$\$([\s\S]+?)\$\$/g, (_, expr) => texToUnicode(expr));
+  out = out.replace(/\\\(([^)]+)\\\)/g, (_, expr) => texToUnicode(expr));
+  out = out.replace(/\$([^\s$\n](?:[^$\n]*?[^\s$])?)\$/g, (full, expr, offset, src) => {
+    const after = src[offset + full.length] || "";
+    if (/\d/.test(after)) return full;
+    if (/^\d[\d,.]*(?:\b|$)/.test(expr) && !/[\\^_=<>+\-/*{}]/.test(expr)) return full;
+    return texToUnicode(expr);
+  });
+  return out;
+}
 
 function isRenderedHtml(text, contentType = "") {
   return /text\/html/i.test(contentType)
@@ -849,7 +1259,7 @@ async function read(path) { return (await readDocument(path)).text; }
 
 function appendSanitizedChildren(target, source) {
   for (const child of source.childNodes) {
-    if (child.nodeType === 3) { target.appendChild(document.createTextNode(child.nodeValue)); continue; }
+    if (child.nodeType === 3) { target.appendChild(document.createTextNode(formatMathText(child.nodeValue))); continue; }
     if (child.nodeType !== 1) continue;
     const tag = child.tagName.toUpperCase();
     if (STRIP_HTML_TAGS.has(tag) || child.classList?.contains("header-link")) continue;
@@ -896,7 +1306,7 @@ function add(parent, tag, value, cls) {
 }
 function renderInline(parent, tokens) {
   for (const t of tokens) {
-    if (t.type === "text") parent.appendChild(document.createTextNode(t.text));
+    if (t.type === "text") parent.appendChild(document.createTextNode(formatMathText(t.text)));
     else if (t.type === "code") add(parent, "code", t.text);
     else if (t.type === "link") { const a = add(parent, "a"); a.setAttribute("href", t.href); renderInline(a, t.children); }
     else renderInline(add(parent, t.type), t.children);
@@ -936,9 +1346,11 @@ function renderMarkdown(parent, blocks) {
       const id = slugify(b.text);
       if (id) h.id = id;
       renderInline(h, parseInline(b.text));
-    }
-    else if (b.type === "paragraph") renderInline(add(parent, "p"), parseInline(b.text));
-    else if (b.type === "hr") add(parent, "hr", undefined, "md-hr");
+    } else if (b.type === "paragraph") {
+      const trimmed = b.text.trim();
+      if (/^\$\$[\s\S]+\$\$$/.test(trimmed)) add(parent, "div", texToUnicode(trimmed.slice(2, -2)), "math-block");
+      else renderInline(add(parent, "p"), parseInline(b.text));
+    } else if (b.type === "hr") add(parent, "hr", undefined, "md-hr");
     else if (b.type === "blockquote") renderMarkdown(add(parent, "blockquote", undefined, "md-quote"), b.blocks);
     else if (b.type === "table") renderTable(parent, b);
     else if (b.type === "code") { const c = add(add(parent, "pre"), "code", b.text); if (b.lang) c.className = "language-" + b.lang; }
@@ -970,11 +1382,12 @@ function setupLightbox() {
   const title = add(head, "span", "", "lb-title");
   const closeBtn = add(head, "button", "Close", "lb-close");
   closeBtn.type = "button";
-  const img = add(dlg, "img", undefined, "lb-img");
+  let img = null;
   closeBtn.addEventListener("click", () => dlg.close());
   dlg.addEventListener("click", ev => { if (ev.target === dlg) dlg.close(); });
   for (const btn of document.querySelectorAll("[data-zoom]")) {
     btn.addEventListener("click", () => {
+      if (!img) img = add(dlg, "img", undefined, "lb-img");
       img.src = btn.getAttribute("data-zoom");
       img.alt = btn.querySelector("img")?.alt || "";
       title.textContent = btn.getAttribute("data-caption") || "";
@@ -991,7 +1404,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   const docCache = new Map();
 
   async function showDoc(docName, { anchor = "", scroll = false, pushHash = true } = {}) {
-    const target = DOC_FILES.has(docName) ? docName : "README.md";
+    const target = DOC_FILES.has(docName) ? docName : "PAPER_REPORT.md";
     for (const btn of document.querySelectorAll("[data-doc-tab]")) {
       const on = btn.getAttribute("data-doc-tab") === target;
       btn.classList.toggle("active", on);
@@ -1008,7 +1421,7 @@ window.addEventListener("DOMContentLoaded", async () => {
       else { intro.replaceChildren(); renderMarkdown(intro, parseMarkdown(doc.text)); }
     } catch {
       intro.replaceChildren();
-      const note = add(intro, "p", "Read the article in ");
+      const note = add(intro, "p", "Read the report in ");
       add(note, "a", target).setAttribute("href", target);
       note.appendChild(document.createTextNode("."));
     }
@@ -1040,7 +1453,7 @@ window.addEventListener("DOMContentLoaded", async () => {
     const m = href.match(/^(README\.md|PAPER_REPORT\.md|NOTES\.md)(?:#([\w-]+))?$/i);
     if (m) {
       ev.preventDefault();
-      const matched = [...DOC_FILES].find(d => d.toLowerCase() === m[1].toLowerCase()) || "README.md";
+      const matched = [...DOC_FILES].find(d => d.toLowerCase() === m[1].toLowerCase()) || "PAPER_REPORT.md";
       showDoc(matched, { anchor: m[2] || "", scroll: true });
     }
   });
@@ -1050,7 +1463,7 @@ window.addEventListener("DOMContentLoaded", async () => {
   });
 
   const initMatch = location.hash.match(/^#doc=(README\.md|PAPER_REPORT\.md|NOTES\.md)(?:&sec=([\w-]+))?$/i);
-  await showDoc(initMatch ? initMatch[1] : "README.md", {
+  await showDoc(initMatch ? initMatch[1] : "PAPER_REPORT.md", {
     anchor: initMatch?.[2] || "",
     scroll: Boolean(initMatch),
     pushHash: false,
