@@ -12,7 +12,7 @@ tags:
 
 # Duffing Neural ODE · Figure 4A–B
 
-Local CPU checkpoint replay
+Local CPU checkpoint replay · **Verdict: verified**
 
 This workspace replays the released Duffing Neural ODE from *Universal Approximation Theorems for Dynamical Systems with Infinite-Time Horizon Guarantees* (arXiv:2602.08640v6). It measures sampled trajectory error, final x-sign basin agreement, exceedance fractions, and distance to the reference separatrix on the original 90 × 90 grid through time 30. Step-halved RK4 and SciPy DOP853 check how the solver affects those measurements. The evidence is finite-horizon and grid-based. [Paper](https://arxiv.org/html/2602.08640v6#S6) · [Hackathon task card](https://huggingface.co/spaces/Neurips-2026-MLIntern-Repro/papers/resolve/main/data/p/2602.08640.json)
 
@@ -21,6 +21,13 @@ The upstream revision is [`6659b050b8d03e1fdf25c3baa529bbf8566de296`](https://gi
 ## Results
 
 The released checkpoint reproduced the Figure 4A–B basin-switch count and the three exceedance fractions to the paper's reported precision. Each solver found **3 switches in 8,100 starts (99.963% agreement)**. Exceedance fractions at ε = 0.05, 0.10, and 0.20 were **0.014074, 0.006667, and 0.003951**. Strict and inclusive counts agreed at these thresholds.
+
+| Metric (8,100 starts, `t ∈ [0, 30]`, 3 solvers) | Paper (Fig. 4A–B / App. F.1) | Reproduced (RK4 / RK4½ / DOP853) |
+|---|---:|---:|
+| Basin switches (`final x-sign` flips) | 3 (99.963% agreement) | 3 (99.963% agreement) |
+| Exceedance fraction `> 0.05` | 0.014 | 0.014074 (114 / 8,100) |
+| Exceedance fraction `> 0.10` | 0.007 | 0.006667 (54 / 8,100) |
+| Exceedance fraction `> 0.20` | 0.004 | 0.003951 (32 / 8,100) |
 
 One grid spacing from the reference separatrix covers 6.59% of starts and contains 99.12% of the starts exceeding 0.05. It contains all starts exceeding 0.10 or 0.20 and all three basin switches. See the [phase map](figures/duffing_phase_and_separatrix.png), [errors by distance](figures/duffing_error_vs_separatrix_distance.png), and [exceedance curve](figures/duffing_exceedance_curve.png).
 

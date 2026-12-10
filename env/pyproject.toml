@@ -1,0 +1,16 @@
+[project]
+name = "duffing-infinite-uap-repro"
+version = "0.1.0"
+requires-python = ">=3.10,<3.11"
+dependencies = [
+    "matplotlib==3.5.0",
+    "numpy==1.26.0",
+    "pytest==8.3.5",
+    "scipy==1.15.3",
+    "threadpoolctl==3.6.0",
+    "torch==2.1.2",
+]
+
+[tool.uv]
+package = false
+environments = ["sys_platform == 'linux'", "sys_platform == 'win32'"]
